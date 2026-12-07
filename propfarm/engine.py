@@ -316,6 +316,8 @@ class Portfolio:
             stream_by_market.setdefault(s.split(":")[1], []).append(s)
         rows = []
         for market, df in bars.items():
+            if market not in stream_by_market:
+                continue
             df = df.assign(v=df["v"].fillna(0))
             for ts, b in zip(df.index, df[["o", "h", "l", "c", "v"]].to_dict("records")):
                 rows.append((ts, market, b))

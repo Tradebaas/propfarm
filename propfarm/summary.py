@@ -91,7 +91,7 @@ def build(p, bars, errors, generated, mode):
         "daily": p.daily[-120:], "weekly": weekly[-26:], "firms": firms, "accounts": accounts, "streams": streams,
         "sizing": p.sizing, "insights": insights,
         "events": [e for e in p.events if e["type"] != "fee"][-60:][::-1],
-        "data": {m: {"last_bar": df.index[-1].isoformat() if len(df) else None, "bars": len(df)} for m, df in bars.items()},
+        "data": {m: {"last_bar": df.index[-1].isoformat() if len(df) else None, "bars": len(df)} for m, df in bars.items() if m in MARKET_NAMES},
         "errors": errors,
         "sources": {k: v["source"] for k, v in STRATEGIES.items()},
     }

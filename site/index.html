@@ -149,6 +149,9 @@ h2{font-size:17px;font-weight:700;margin:0 0 4px;letter-spacing:-.02em}
 </style>
 <div class="card"><h2>Edge-kaart</h2><p class="sub">Kans op een echte edge per strategie en markt. Getal = gemiddelde R per trade na kosten, oranje label = aantal accounts. Gearceerd = uitgeschakeld.</p><div class="map" id="map"></div><div class="legend"><span>geen edge</span><span class="g"></span><span>sterke edge</span></div></div>
 <div class="card"><h2>Wat de leerlus besluit</h2><p class="sub">Elke strategie wordt in de schaduw meegetraded. 1R is het risico tot de stop.</p><ul class="ins" id="insights"></ul></div>
+<div class="card" id="labcard"><h2>Schaduwlab</h2><p class="sub">Duizenden strategievarianten op 11 markten, elk met eigen Topstep- en Apex-account. Een variant promoveert pas als hij live, op nieuwe data, overeind blijft na correctie voor het aantal tests.</p>
+<div class="tiles" style="margin-bottom:14px"><div class="tile"><span>Strategieën</span><b class="num" id="l-n"></b></div><div class="tile"><span>Accounts</span><b class="num" id="l-acc"></b></div><div class="tile"><span>Gepromoveerd</span><b class="num" id="l-pro"></b></div></div>
+<div id="l-fam"></div><h2 style="margin-top:16px;font-size:15px">Koplopers</h2><p class="sub" id="l-lead-sub"></p><div id="l-lead"></div><p class="sub" id="l-econ" style="margin:12px 0 0"></p></div>
 <div class="card"><h2>Alle stromen</h2><p class="sub">Lijn = opgetelde R over alle trades.</p><div id="streams"></div></div>
 </section>
 
@@ -277,10 +280,24 @@ function render(){
   $('#sources').textContent='Bronnen: '+Object.values(s.sources||{}).join(' · ');
 }
 
+const FAM={noise_area:'Noise-area',orb:'Opening range',close_momentum:'Slot-momentum',vwap_trend:'VWAP-trend',gap:'Gap',reversal:'Openingsreversal',afternoon:'Middagtrend'};
+const MK2={...MKT,M2K:'Russell',MYM:'Dow',SIL:'Zilver',MHG:'Koper',ZB:'30j rente',M6E:'Euro'};
+function renderLab(){
+  const L=D.lab;$('#labcard').style.display=L?'':'none';if(!L)return;
+  $('#l-n').textContent=L.strategies.toLocaleString('nl-NL');$('#l-acc').textContent=L.shadow_accounts.toLocaleString('nl-NL');$('#l-pro').textContent=L.promoted.length;
+  const fams=Object.entries(L.families).sort((a,b)=>b[1].mean-a[1].mean),mx=Math.max(.05,...fams.map(([,f])=>Math.abs(f.mean)));
+  $('#l-fam').innerHTML=fams.map(([k,f])=>`<div class="wk" style="grid-template-columns:7.5em minmax(0,1fr) 4.6em"><span>${esc(FAM[k]||k)}</span><div><div class="b" style="width:${Math.max(3,Math.abs(f.mean)/mx*100)}%;background:${f.mean>=0?'var(--up)':'var(--dn)'}"></div></div><span class="num ${cls(f.mean)}" style="text-align:right;font-weight:700">${fR(f.mean)}</span></div>`).join('');
+  const fwd=L.leaders.some(x=>x.n_fwd>=10);
+  $('#l-lead-sub').textContent=fwd?'Op live data, gesorteerd op statistische zekerheid.':'Nog te weinig live trades; dit is de ontdekkingsfase op de afgelopen weken.';
+  const seen=new Set(),uniq=L.leaders.filter(x=>{const k=[x.family,x.market,x.n_fwd,x.mean_fwd,x.n_disc,x.mean_disc].join();return !seen.has(k)&&seen.add(k)});
+  const ps=p=>Object.entries(p).map(([k,v])=>k.replace('_',' ')+' '+(v>=1e8?'∞':String(v).replace('.',','))).join(' · ');
+  $('#l-lead').innerHTML=uniq.slice(0,6).map(x=>{const n=fwd?x.n_fwd:x.n_disc,m=fwd?x.mean_fwd:x.mean_disc;return `<div class="st"><div><span class="n">${esc(MK2[x.market]||x.market)}</span> <span class="mute">· ${esc(FAM[x.family]||x.family)}${x.promoted?' · <b style="color:var(--acc)">gepromoveerd</b>':''}</span><div class="meta"><span class="num ${cls(m)}">${fR(m)}</span> per trade · ${n} trades${fwd?' · p '+x.p.toFixed(3).replace('.',','):''}</div><div class="meta" style="font-size:11.5px">${esc(ps(x.params))}</div></div><div></div></div>`}).join('');
+  const E=L.economics||{};$('#l-econ').textContent=Object.entries(E).map(([f,e])=>`${FIRM[f]}: ${Math.round(e.attempts)} pogingen, ${Math.round(e.passed)} gehaald, ${usd(e.paid)} uitbetaald tegen ${usd(e.fees)} kosten`).join(' · ');
+}
 async function load(){
   const get=async n=>{try{const r=await fetch(n+'?t='+Date.now(),{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}};
-  const [l,r]=await Promise.all([get('summary.json'),get('replay.json')]);
-  if(l)D.live=l;if(r)D.replay=r;render();
+  const [l,r,lb]=await Promise.all([get('summary.json'),get('replay.json'),get('lab.json')]);
+  if(l)D.live=l;if(r)D.replay=r;if(lb)D.lab=lb;render();renderLab();
 }
 $$('.tabs button').forEach(b=>b.addEventListener('click',()=>{$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));scrollTo(0,0);if(b.dataset.v==='home')drawCash()}));
 $$('#mode button').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.m;render()}));
