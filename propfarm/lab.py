@@ -1,7 +1,9 @@
+import hashlib
 import itertools
 import json
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -345,7 +347,10 @@ def main():
                 state["done"][market] = day
     store_trades(rows)
     week = "{}-W{:02d}".format(*tuple(trading_day(now).isocalendar())[:2])
-    if not rows and week == state["week"] and (DB / "summary.json").exists():
+    code = hashlib.md5(b"".join(f.read_bytes() for f in sorted(Path(__file__).parent.glob("*.py")))).hexdigest()
+    unchanged = not rows and week == state["week"] and code == state.get("code") and (DB / "summary.json").exists()
+    state["code"] = code
+    if unchanged:
         state_f.write_text(json.dumps(state))
         print("lab ok: no new sessions")
         return
