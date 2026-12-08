@@ -2,10 +2,8 @@ name: propfarm
 
 on:
   schedule:
-    - cron: "7 6-22/2 * 11,12,1,2,3 1-5"
-    - cron: "40 22 * 11,12,1,2,3 1-5"
-    - cron: "7 5-21/2 * 4-10 1-5"
-    - cron: "40 21 * 4-10 1-5"
+    - cron: "7 6-22/2 * * 1-5"
+    - cron: "40 22 * * 1-5"
   push:
     branches: [main]
     paths: ["propfarm/**", "site/**", ".github/workflows/propfarm.yml"]
