@@ -153,8 +153,8 @@ def summarize(board, t, cells, accounts, payouts, current, state, now, errors):
                    "gross": (g["r"] + g["cost_r"]).mean(), "cost": g["cost_r"].mean(), "positive": int((edge > 0).sum())}
     w = "fwd" if live else "bt"
     cols = ["sid", "rank", "family", "category", "market", "params", "origin", "phase", "promoted", f"{w}_n", f"{w}_days", f"{w}_mean",
-            f"{w}_total", f"{w}_win", f"{w}_sharpe", f"{w}_dd", f"{w}_t"] + [c for c in ("fwd_freq", "fwd_pf", "prop_net", "prop_attempts",
-            "prop_passed", "prop_payouts", "prop_stake_trade", "prop_pnl_trade") if c in board.columns]
+            f"{w}_total", f"{w}_win", f"{w}_sharpe", f"{w}_dd", f"{w}_t"] + [c for c in ("fwd_freq", "fwd_pf", "prop_attempts", "prop_passed", "prop_blown",
+            "prop_payouts", "prop_paid", "prop_fees", "prop_pnl_total", "prop_stake_trade", "prop_pnl_trade") if c in board.columns]
     leaders = [{k.replace(f"{w}_", ""): v for k, v in r.items()} for r in active.sort_values("rank").head(15)[cols].to_dict("records")]
     for r in leaders:
         r["params"] = json.loads(r["params"])
