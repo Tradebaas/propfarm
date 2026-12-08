@@ -12,16 +12,18 @@ ACCOUNT_COLS = ["sid", "firm", "profile", "attempt", "opened", "status", "phase"
 PAYOUT_COLS = ["sid", "firm", "profile", "attempt", "day", "gross", "net"]
 
 
-def run(trades, cat, live_start):
+def run(trades, cat, live_start, backtest=False):
     start = {s["sid"]: max(live_start, s["born"]) for s in cat}
-    t = trades[trades["day"] >= trades["sid"].map(start)].sort_values(["sid", "day", "t_in"])
-    last_day = trades["day"].max() if len(trades) else live_start
+    live = trades["day"] >= trades["sid"].map(start)
+    t = trades[~live if backtest else live].sort_values(["sid", "day", "t_in"])
+    last_day = t["day"].max() if len(t) else live_start
     recs = zip(*(t[c].tolist() for c in ("sid", "day", "dist", "r", "cost_r", "mae_r")))
     rows, pays = [], []
     for sid, tr in itertools.groupby(recs, key=lambda x: x[0]):
         s = cat[sid]
         stream = f"{s['family']}:{s['market']}"
-        end = s["retired"] or last_day
+        retired = None if backtest else s["retired"]
+        end = retired or last_day
         per_day = [(d, [x[2:] for x in g]) for d, g in itertools.groupby(tr, key=lambda x: x[1])]
         for firm, f in FIRMS.items():
             for profile, risk in LAB["profiles"].items():
@@ -50,8 +52,8 @@ def run(trades, cat, live_start):
                     if a.status in DEAD and not a.closed_on:
                         a.closed_on = d
                     prev = d
-                if s["retired"] and a.status not in DEAD:
-                    a.status, a.reason, a.closed_on = "stopped", "strategy retired", s["retired"]
+                if retired and a.status not in DEAD:
+                    a.status, a.reason, a.closed_on = "stopped", "strategy retired", retired
                 rows.append(_row(a, sid, profile, attempt, end))
     return pd.DataFrame(rows, columns=ACCOUNT_COLS), pd.DataFrame(pays, columns=PAYOUT_COLS)
 

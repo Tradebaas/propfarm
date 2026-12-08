@@ -262,6 +262,7 @@ def evolve(cat, board, cells, fr, trades, today, rng, target):
     limit = max(1, int(LAB["max_turnover"] * len(b)))
     out = proven[proven["fwd_t"] < LAB["retire_t"]].nsmallest(limit, "fwd_t")["sid"].tolist()
     out += b[(b["fwd_days"] >= LAB["idle_days"]) & (b["fwd_n"] == 0)]["sid"].tolist()[:limit - len(out)]
+    out += [sid for sid in b[b["knocked_out"]]["sid"].tolist() if sid not in out]
     winners = proven[proven["fwd_t"] > 1.0].nlargest(max(1, len(proven) // 4), "fwd_t")["sid"].tolist()
     hints = [c for c in cells if c["dim"] in DAY_DIMS and c["days"] >= 10 and c["t"] > 1.5]
     for sid in out:
@@ -315,9 +316,10 @@ def store_trades(rows):
 
 def analyse(trades, cat, ctx, live_start):
     accounts, payouts = shadow.run(trades, cat, live_start)
-    board = analysis.leaderboard(trades, cat, ctx, accounts, live_start)
+    backtest, _ = shadow.run(trades, cat, live_start, backtest=True)
+    board = analysis.leaderboard(trades, cat, ctx, accounts, backtest, live_start)
     t = analysis.with_regimes(trades, cat, ctx, live_start)
-    return accounts, payouts, board, t, analysis.regimes(t)
+    return accounts, payouts, backtest, board, t, analysis.regimes(t)
 
 
 def main():
@@ -357,7 +359,7 @@ def main():
     ctx_df = pd.DataFrame([r[4] for frs in fr.values() for r in frs])
     ctx_df.to_parquet(DB / "context.parquet", index=False)
     trades = pd.read_parquet(DB / "trades")
-    accounts, payouts, board, t, cells = analyse(trades, cat, ctx_df, state["live_start"])
+    accounts, payouts, backtest, board, t, cells = analyse(trades, cat, ctx_df, state["live_start"])
     retired, born, new = [], [], []
     if week != state["week"]:
         if state["week"] is not None:
@@ -370,13 +372,14 @@ def main():
         if new:
             trades = pd.read_parquet(DB / "trades")
         if retired or born:
-            accounts, payouts, board, t, cells = analyse(trades, cat, ctx_df, state["live_start"])
+            accounts, payouts, backtest, board, t, cells = analyse(trades, cat, ctx_df, state["live_start"])
     accounts.to_parquet(DB / "accounts.parquet", index=False)
+    backtest.to_parquet(DB / "accounts_backtest.parquet", index=False)
     payouts.to_parquet(DB / "payouts.parquet", index=False)
     board.to_parquet(DB / "leaderboard.parquet", index=False)
     pd.DataFrame(cells).to_parquet(DB / "regimes.parquet", index=False)
     state_f.write_text(json.dumps(state))
-    summary = analysis.summarize(board, t, cells, accounts, payouts, current, state, now, ERRORS)
+    summary = analysis.summarize(board, t, cells, accounts, backtest, payouts, current, state, now, ERRORS)
     (DB / "summary.json").write_text(json.dumps(summary, separators=(",", ":")))
     print(f"lab ok: {len(board)} strategies, {len(rows)} new trades, {len(trades)} total, {len(accounts)} accounts, errors={ERRORS}")
 
