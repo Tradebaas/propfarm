@@ -6,7 +6,7 @@ Paper-trading farm that runs prop-firm accounts (Topstep 50K, Apex 50K EOD) on l
 
 ## How it runs
 
-`.github/workflows/propfarm.yml` runs every two hours on weekdays (07:00-23:00 Amsterdam time) plus once after the US close. Code lives on `main`, all data on the `data` branch (one commit per day), the dashboard on `gh-pages`.
+`.github/workflows/propfarm.yml` runs every two hours on weekdays (06:07-22:07 UTC) plus once at 22:40 UTC to settle the day. Code lives on `main`, all data on the `data` branch (one commit per day), the dashboard on `gh-pages`.
 
 1. `python -m propfarm.run live` fetches Yahoo Finance 5-minute futures bars and the VIX, then advances the live farm bar by bar.
 2. `python -m propfarm.lab` advances the shadow lab once sessions have closed.
