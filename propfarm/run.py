@@ -1,15 +1,12 @@
 import json
 import sys
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import pandas as pd
 
 from . import data, summary
-from .config import MARKETS
+from .config import MARKETS, STORE
 from .engine import Portfolio
-
-OUT = Path(__file__).parent / "out"
 
 
 def _save(path, state, trades, summ):
@@ -24,7 +21,7 @@ def _save(path, state, trades, summ):
 def live():
     now = pd.Timestamp(datetime.now(timezone.utc)).floor("min")
     bars, errors = data.update(now)
-    path = OUT / "live"
+    path = STORE / "live"
     sf = path / "state.json"
     state = json.loads(sf.read_text()) if sf.exists() else {}
     p = Portfolio(state)
@@ -40,7 +37,7 @@ def replay(warmup_days=22):
     first = min(df.index[0] for df in bars.values() if len(df))
     last = max(df.index[-1] for df in bars.values() if len(df))
     start = first + timedelta(days=warmup_days)
-    path = OUT / "replay"
+    path = STORE / "replay"
     if (path / "trades.jsonl").exists():
         (path / "trades.jsonl").unlink()
     p = Portfolio()

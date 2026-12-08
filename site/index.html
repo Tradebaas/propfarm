@@ -149,10 +149,40 @@ h2{font-size:17px;font-weight:700;margin:0 0 4px;letter-spacing:-.02em}
 </style>
 <div class="card"><h2>Edge-kaart</h2><p class="sub">Kans op een echte edge per strategie en markt. Getal = gemiddelde R per trade na kosten, oranje label = aantal accounts. Gearceerd = uitgeschakeld.</p><div class="map" id="map"></div><div class="legend"><span>geen edge</span><span class="g"></span><span>sterke edge</span></div></div>
 <div class="card"><h2>Wat de leerlus besluit</h2><p class="sub">Elke strategie wordt in de schaduw meegetraded. 1R is het risico tot de stop.</p><ul class="ins" id="insights"></ul></div>
-<div class="card" id="labcard"><h2>Schaduwlab</h2><p class="sub">Duizenden strategievarianten op 11 markten, elk met eigen Topstep- en Apex-account. Een variant promoveert pas als hij live, op nieuwe data, overeind blijft na correctie voor het aantal tests.</p>
-<div class="tiles" style="margin-bottom:14px"><div class="tile"><span>Strategieën</span><b class="num" id="l-n"></b></div><div class="tile"><span>Accounts</span><b class="num" id="l-acc"></b></div><div class="tile"><span>Gepromoveerd</span><b class="num" id="l-pro"></b></div></div>
-<div id="l-fam"></div><h2 style="margin-top:16px;font-size:15px">Koplopers</h2><p class="sub" id="l-lead-sub"></p><div id="l-lead"></div><p class="sub" id="l-econ" style="margin:12px 0 0"></p></div>
 <div class="card"><h2>Alle stromen</h2><p class="sub">Lijn = opgetelde R over alle trades.</p><div id="streams"></div></div>
+</section>
+
+
+<!-- LAB -->
+<section class="view" id="v-lab">
+<style>
+.t4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pic{display:grid;grid-template-columns:5.4em repeat(3,minmax(0,1fr));gap:6px;font-size:12px;align-items:center}
+.pic .h{color:var(--mute);font-weight:600}
+.tagc{border-radius:8px;padding:5px 4px;text-align:center;font-weight:600;background:var(--card2)}
+.tagc.g{background:color-mix(in srgb,var(--up) 18%,var(--card2));color:var(--up)}.tagc.r{background:color-mix(in srgb,var(--dn) 16%,var(--card2));color:var(--dn)}
+.lb{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px 10px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.lb:first-of-type{border-top:0}
+.rk{width:30px;height:30px;border-radius:10px;background:var(--card2);display:grid;place-items:center;font-weight:800;font-size:13px}
+.lb:nth-of-type(-n+3) .rk{background:var(--acc);color:#fff}
+.lb .nm{font-weight:700}.lb .meta{font-size:12.5px;color:var(--mute)}
+.kv{grid-column:2/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;font-size:11px;color:var(--mute);margin-top:4px}
+.kv b{display:block;font-size:13.5px;color:var(--ink)}
+.ec{padding:12px 0;border-top:1px solid var(--line)}.ec:first-of-type{border-top:0}
+.ec .hd{display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px}
+</style>
+<div class="tiles t4">
+  <div class="tile"><span>Strategieën</span><b class="num" id="l-n"></b><small id="l-n2"></small></div>
+  <div class="tile"><span>Schaduwaccounts</span><b class="num" id="l-acc"></b><small id="l-acc2"></small></div>
+  <div class="tile"><span>Uitbetalingen</span><b class="num up" id="l-paid"></b><small id="l-pay2"></small></div>
+  <div class="tile"><span>Bewezen edge</span><b class="num" id="l-pro"></b><small>door de strenge toets</small></div>
+</div>
+<div class="card"><h2>Marktbeeld</h2><p class="sub" id="p-sub"></p><div class="pic" id="p-grid"></div></div>
+<div class="card"><h2>Ranglijst</h2><p class="sub" id="lb-sub"></p><div id="lb"></div></div>
+<div class="card"><h2>Per categorie</h2><p class="sub" id="l-cost"></p><div id="l-cat"></div></div>
+<div class="card"><h2>Schaduwaccounts per firm</h2><p class="sub">Elke strategie draait bij elke firm op drie inzetniveaus, met de echte regels, fees en uitbetalingen.</p><div id="l-econ"></div></div>
+<div class="card"><h2>Wanneer werkt wat</h2><p class="sub" id="l-reg-sub"></p><div id="l-reg"></div></div>
+<div class="card"><h2>Evolutie</h2><p class="sub" id="l-evo" style="margin:0"></p></div>
 </section>
 
 <!-- LOG -->
@@ -171,14 +201,14 @@ details{font-size:13.5px;color:var(--mute)}summary{cursor:pointer;color:var(--in
 <div class="card"><details><summary>Regels, aannames en bronnen</summary>
 <p>Topstep 50K: Combine $49 per maand, doel $3.000, trailing max loss $2.000 op slotsaldo, beste dag onder 50% van de winst. Funded (XFA Standard): $149 activatie, scaling 2/3/5 contracten, 5 winstdagen van $150, uitbetaling max 50% van het saldo tot $5.000, jij houdt 90%, max loss naar $0 na de eerste uitbetaling, maximaal 5 funded.</p>
 <p>Apex 50K EOD zonder activatiefee: $109 met actiekorting, 30 dagen toegang, doel $3.000, trailing $2.000 met lock op +$100, dagverlieslimiet $1.000. Funded: 5 dagen van $250, saldo minimaal $2.600 boven start, beste dag onder 50%, ladder $1.500 / $1.500 / $2.000 / $2.500 / $2.500 / $3.000, daarna dicht, maximaal 20 funded.</p>
-<p>Aannames: dagverlieslimiet ook funded bij Apex, Apex funded maximaal 3 contracten, commissie $1,04 per micro en $4 per mini, 1 tick slippage per kant, fills op 5-minutenbars. Startkas $2.300 (€2.000), per week maximaal 10% naar nieuwe evaluaties.</p>
+<p>Kosten per trade: de fees per contract van elke firm (Topstep bijvoorbeeld $1,22 per micro S&P en $3,78 per mini, Apex $1,04 en $3,10), mini's waar dat goedkoper is, plus 1 tick slippage per kant. Aannames: dagverlieslimiet ook funded bij Apex, Apex funded maximaal 3 contracten, fills op 5-minutenbars, Apex-fees voor zilver, koper en rente gelijk aan Topstep. Startkas $2.300 (€2.000), per week maximaal 10% naar nieuwe evaluaties.</p>
 <p id="sources"></p></details></div>
 </section>
 </main>
 
 <style>
 .tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:20;display:flex;gap:4px;padding:6px;border-radius:22px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:0 8px 30px rgba(0,0,0,.18)}
-.tabs button{border:0;background:none;display:grid;justify-items:center;gap:1px;padding:7px 14px;border-radius:16px;font-size:11px;font-weight:600;color:var(--mute);min-width:64px}
+.tabs button{border:0;background:none;display:grid;justify-items:center;gap:1px;padding:7px 8px;border-radius:16px;font-size:11px;font-weight:600;color:var(--mute);min-width:62px}
 .tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 </style>
@@ -186,6 +216,7 @@ details{font-size:13.5px;color:var(--mute)}summary{cursor:pointer;color:var(--in
   <button role="tab" data-v="home" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg>Overzicht</button>
   <button role="tab" data-v="acc" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18"/></svg>Accounts</button>
   <button role="tab" data-v="learn" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Leerlus</button>
+  <button role="tab" data-v="lab" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>Lab</button>
   <button role="tab" data-v="log" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Log</button>
 </nav>
 
@@ -243,7 +274,7 @@ function render(){
     return `<div class="firm"><div class="hd"><b>${esc(f.name)}</b><span class="num ${cls(f.payouts_net-f.fees)}" style="font-weight:700">${usd(f.payouts_net-f.fees,1)}</span></div>
     ${row('Gekocht',f.bought)}${row('In evaluatie',f.eval)}${row('Gehaald',f.passed)}${row('Uitbetaald',f.payouts)}
     <div class="slots">${Array.from({length:f.max_funded},(_,i)=>`<i class="slot${i<f.funded?' on':''}"></i>`).join('')}</div>
-    <div class="mute" style="font-size:12.5px;margin-top:8px">${f.failed_eval+f.failed_funded} opgeblazen · ${f.expired} verlopen · slagingskans ${Math.round(f.pass_rate*100)}% · kosten ${usd(f.fees)}</div></div>`}).join('');
+    <div class="mute" style="font-size:12.5px;margin-top:8px">${f.failed_eval+f.failed_funded} opgeblazen · ${f.expired} verlopen · slagingskans ${Math.round(f.pass_rate*100)}% · accountkosten ${usd(f.fees)} · handelskosten ${usd(f.trade_costs)}</div></div>`}).join('');
 
   const open=s.accounts.filter(a=>a.in_trade);
   $('#open').innerHTML=open.map(a=>`<div class="pos"><span class="arrow ${a.dir<0?'s':'l'}">${a.dir<0?'↓':'↑'}</span><div><b>${esc(a.id)}</b> <span class="mute">${esc(FIRM[a.firm])} · ${esc(MKT[a.market]||a.market)}</span><div class="mute" style="font-size:12.5px">${esc(KINDL[a.kind]||a.strategy)}</div></div><span class="num ${cls(a.balance)}" style="font-weight:700">${usd(a.balance,1)}</span></div>`).join('')||'<div class="empty">Geen open trades. De strategieën handelen tijdens de Amerikaanse sessie, grofweg 14:20 tot 22:00 Nederlandse tijd.</div>';
@@ -261,7 +292,7 @@ function render(){
     <div class="rail"><span class="z" style="left:${z}%"></span><span class="m" style="left:${pos}%"></span></div>
     <div class="ends"><span>max loss <b class="num">${usd(a.floor,1)}</b></span>${ev?`<span>doel <b class="num">${usd(a.target,1)}</b></span>`:`<span class="dots" title="winstdagen richting uitbetaling">${Array.from({length:a.need_days},(_,i)=>`<i class="${i<a.win_days?'on':''}"></i>`).join('')}</span>`}</div>
     ${hist.length>1?`<div class="mini">${spark(hist,300,34).replace('style="width:300px;height:34px"','preserveAspectRatio="none" style="width:100%;height:34px"')}</div>`:''}
-    <div class="facts"><div><b class="num">${a.trades}</b>trades</div><div><b class="num">${a.days}</b>dagen</div><div><b class="num">${usd(a.cost)}</b>kosten</div><div><b class="num ${a.paid?'up':''}">${usd(a.paid)}</b>uitbetaald</div></div>
+    <div class="facts"><div><b class="num">${a.trades}</b>trades in ${a.days} d</div><div><b class="num">${usd(a.trade_costs)}</b>handelskosten</div><div><b class="num">${usd(a.cost)}</b>accountkosten</div><div><b class="num ${a.paid?'up':''}">${usd(a.paid)}</b>uitbetaald</div></div>
     ${a.reason?`<div class="meta">${esc(a.reason)}${a.closed_on?' · '+esc(dd(a.closed_on)):''}</div>`:''}</article>`}).join('')||'<div class="card empty">Geen accounts in deze selectie. Nieuwe evaluaties worden gekocht bij de start van een handelsdag.</div>';
 
   const markets=['MES','MNQ','MCL','MGC','ZN'],kinds=['noise_area','close_momentum'],by=Object.fromEntries(s.streams.map(x=>[x.stream,x]));
@@ -280,19 +311,40 @@ function render(){
   $('#sources').textContent='Bronnen: '+Object.values(s.sources||{}).join(' · ');
 }
 
-const FAM={noise_area:'Noise-area',orb:'Opening range',close_momentum:'Slot-momentum',vwap_trend:'VWAP-trend',gap:'Gap',reversal:'Openingsreversal',afternoon:'Middagtrend'};
+const FAM={noise_area:'Noise-area',orb:'Opening range',close_momentum:'Slot-momentum',vwap_trend:'VWAP-trend',gap:'Gap',reversal:'Openingsreversal',afternoon:'Middagtrend',prior_break:'Uitbraak vorige dag',vwap_revert:'Terug naar VWAP',pd_fade:'Mislukte uitbraak',extreme_fade:'Fade late beweging',engulfing:'Engulfing',inside_bar:'Inside bar',pin_bar:'Pin bar',three_bar:'Drie op rij',nr:'Smalle range',ema_cross:'EMA-kruising',rsi:'RSI',bollinger:'Bollinger',macd:'MACD',donchian:'Donchian',adx:'ADX',stoch:'Stochastic',supertrend:'Supertrend',vol_breakout:'Volume-uitbraak',vol_climax:'Volumeclimax',rvol_trend:'Relatief volume',session_drift:'Tijd van de dag',tom:'Maandwissel',dow:'Weekdag',daily_bias:'Dagsentiment'};
+const CAT={momentum:'Prijsactie: trend',reversion:'Prijsactie: terugkeer',pattern:'Patronen',indicator:'Indicatoren',volume:'Volume',calendar:'Kalender',sentiment:'Sentiment'};
 const MK2={...MKT,M2K:'Russell',MYM:'Dow',SIL:'Zilver',MHG:'Koper',ZB:'30j rente',M6E:'Euro'};
+const DIM={trend:'trend',vol:'volatiliteit',volume:'volume gisteren',gap:'gap',vix:'VIX',sentiment:'sentiment',dow:'weekdag',phase:'deel van de maand',tod:'tijdstip',rvol:'volume bij entry'};
+const BK={down:'neer',flat:'vlak',up:'op',low:'laag',normal:'normaal',high:'hoog',small:'klein',medium:'middel',large:'groot',falling:'dalend',stable:'stabiel',rising:'stijgend',risk_off:'risk-off',neutral:'neutraal',risk_on:'risk-on',mon:'ma',tue:'di',wed:'wo',thu:'do',fri:'vr',start:'begin',mid:'midden',end:'eind',open:'opening',midday:'middag',close:'slot'};
+const PROF={low:'Laag',mid:'Midden',high:'Hoog'};
+const nl=x=>(+x||0).toLocaleString('nl-NL');
+const f1=x=>(+x||0).toFixed(1).replace('.',',');
 function renderLab(){
-  const L=D.lab;$('#labcard').style.display=L?'':'none';if(!L)return;
-  $('#l-n').textContent=L.strategies.toLocaleString('nl-NL');$('#l-acc').textContent=L.shadow_accounts.toLocaleString('nl-NL');$('#l-pro').textContent=L.promoted.length;
-  const fams=Object.entries(L.families).sort((a,b)=>b[1].mean-a[1].mean),mx=Math.max(.05,...fams.map(([,f])=>Math.abs(f.mean)));
-  $('#l-fam').innerHTML=fams.map(([k,f])=>`<div class="wk" style="grid-template-columns:7.5em minmax(0,1fr) 4.6em"><span>${esc(FAM[k]||k)}</span><div><div class="b" style="width:${Math.max(3,Math.abs(f.mean)/mx*100)}%;background:${f.mean>=0?'var(--up)':'var(--dn)'}"></div></div><span class="num ${cls(f.mean)}" style="text-align:right;font-weight:700">${fR(f.mean)}</span></div>`).join('');
-  const fwd=L.leaders.some(x=>x.n_fwd>=10);
-  $('#l-lead-sub').textContent=fwd?'Op live data, gesorteerd op statistische zekerheid.':'Nog te weinig live trades; dit is de ontdekkingsfase op de afgelopen weken.';
-  const seen=new Set(),uniq=L.leaders.filter(x=>{const k=[x.family,x.market,x.n_fwd,x.mean_fwd,x.n_disc,x.mean_disc].join();return !seen.has(k)&&seen.add(k)});
-  const ps=p=>Object.entries(p).map(([k,v])=>k.replace('_',' ')+' '+(v>=1e8?'∞':String(v).replace('.',','))).join(' · ');
-  $('#l-lead').innerHTML=uniq.slice(0,6).map(x=>{const n=fwd?x.n_fwd:x.n_disc,m=fwd?x.mean_fwd:x.mean_disc;return `<div class="st"><div><span class="n">${esc(MK2[x.market]||x.market)}</span> <span class="mute">· ${esc(FAM[x.family]||x.family)}${x.promoted?' · <b style="color:var(--acc)">gepromoveerd</b>':''}</span><div class="meta"><span class="num ${cls(m)}">${fR(m)}</span> per trade · ${n} trades${fwd?' · p '+x.p.toFixed(3).replace('.',','):''}</div><div class="meta" style="font-size:11.5px">${esc(ps(x.params))}</div></div><div></div></div>`}).join('');
-  const E=L.economics||{};$('#l-econ').textContent=Object.entries(E).map(([f,e])=>`${FIRM[f]}: ${Math.round(e.attempts)} pogingen, ${Math.round(e.passed)} gehaald, ${usd(e.paid)} uitbetaald tegen ${usd(e.fees)} kosten`).join(' · ');
+  const L=D.lab;if(!L)return;
+  const bt=L.phase!=='live';
+  $('#l-n').textContent=nl(L.strategies);$('#l-n2').textContent=`${L.families} soorten · ${L.markets.length} markten`;
+  $('#l-acc').textContent=nl(L.accounts);
+  const E=L.economics||{},all=Object.values(E).flatMap(f=>Object.values(f)),sum=k=>all.reduce((a,x)=>a+(x[k]||0),0);
+  $('#l-acc2').textContent=all.length?`${nl(sum('funded_now'))} funded · ${nl(sum('blown'))} opgeblazen`:'starten bij de eerste live sessie';
+  $('#l-paid').textContent=usd(L.paid);$('#l-pay2').textContent=`${nl(L.payouts)} keer`;
+  $('#l-pro').textContent=L.promoted;
+  const P=L.picture||{};
+  $('#p-sub').textContent=`Sentiment aandelen: ${BK[P.sentiment]||'onbekend'}${P.vix?` · VIX ${f1(P.vix)} (${BK[P.vix_trend]||'–'})`:''}. Stand vóór de volgende sessie.`;
+  const tc=(v,good,bad)=>`<span class="tagc ${v===good?'g':v===bad?'r':''}">${esc(BK[v]||'–')}</span>`;
+  $('#p-grid').innerHTML='<span></span><span class="h">Trend</span><span class="h">Volatiliteit</span><span class="h">Volume</span>'+Object.entries(P.markets||{}).map(([m,c])=>`<b>${esc(MK2[m]||m)}</b>${tc(c.trend,'up','down')}${tc(c.vol,'high','')}${tc(c.volume,'high','low')}`).join('');
+  $('#lb-sub').textContent=bt?`Nog geen live dagen. Dit is de terugblik over ${L.leaders[0]?L.leaders[0].days:0} handelsdagen; live telt vanaf ${dd(L.live_start)}. Bij ${nl(L.strategies)} strategieën staan er altijd geluksvogels bovenaan.`:'Op live data sinds de start van elke strategie, gesorteerd op statistische zekerheid.';
+  const ps=p=>Object.entries(p).map(([k,v])=>k.replace('_',' ')+' '+(Array.isArray(v)?v.map(x=>BK[x]||DIM[x]||x).join(' = '):v>=1e8?'∞':String(BK[v]||v).replace('.',','))).join(' · ');
+  $('#lb').innerHTML=L.leaders.slice(0,12).map(x=>`<div class="lb"><span class="rk num">${x.rank}</span><div><div class="nm">${esc(FAM[x.family]||x.family)} <span class="mute" style="font-weight:500">· ${esc(MK2[x.market]||x.market)}</span></div><div class="meta">${esc(CAT[x.category]||x.category)}${x.promoted?' · <b style="color:var(--acc)">bewezen</b>':''}${x.origin!=='genesis'?' · nieuw':''}</div><div class="meta" style="font-size:11.5px">${esc(ps(x.params))}</div></div><div class="num ${cls(x.mean)}" style="font-weight:700;text-align:right">${fR(x.mean)}<div class="mute" style="font-size:11px;font-weight:500;font-family:Inter">per trade</div></div>
+  <div class="kv"><div><b class="num">${f1(x.sharpe)}</b>Sharpe</div><div><b class="num">${Math.round(x.win*100)}%</b>winrate</div><div><b class="num">${x.n}</b>trades</div><div><b class="num dn">${f1(x.dd)}R</b>max drawdown</div>${x.prop_attempts!=null?`<div><b class="num ${cls(x.prop_net)}">${usd(x.prop_net,1)}</b>prop netto</div><div><b class="num">${x.prop_passed}/${x.prop_attempts}</b>gehaald</div><div><b class="num">${x.prop_payouts}</b>payouts</div><div><b class="num">${usd(x.prop_stake_trade)}</b>inleg/trade</div>`:''}</div></div>`).join('');
+  const cats=Object.entries(L.categories).sort((a,b)=>b[1].mean-a[1].mean),mx=Math.max(.05,...cats.map(([,c])=>Math.abs(c.mean)));
+  $('#l-cost').textContent=`Gemiddelde R per trade na kosten. Vóór kosten ${fR(L.gross_mean)}; kosten vreten gemiddeld ${fR(L.cost_mean).replace('+','')} per trade.`;
+  $('#l-cat').innerHTML=cats.map(([k,c])=>`<div class="wk" style="grid-template-columns:9.5em minmax(0,1fr) 4.6em"><span>${esc(CAT[k]||k)}<div class="mute" style="font-size:11px">${c.strategies} strategieën</div></span><div><div class="b" style="width:${Math.max(3,Math.abs(c.mean)/mx*100)}%;background:${c.mean>=0?'var(--up)':'var(--dn)'}"></div></div><span class="num ${cls(c.mean)}" style="text-align:right;font-weight:700">${fR(c.mean)}</span></div>`).join('');
+  $('#l-econ').innerHTML=Object.entries(E).map(([f,ps_])=>Object.entries(ps_).map(([p,e])=>`<div class="ec"><div class="hd"><span>${esc(FIRM[f])} · ${esc(PROF[p])} <span class="mute" style="font-weight:500;font-size:12px">${usd(e.risk.eval)} / ${usd(e.risk.funded)} per trade</span></span><span class="num ${cls(e.paid-e.fees)}">${usd(e.paid-e.fees,1)}</span></div><div class="facts"><div><b class="num">${nl(e.passed)}/${nl(e.attempts)}</b>gehaald</div><div><b class="num">${nl(e.funded_now)}</b>funded nu</div><div><b class="num">${nl(e.blown)}</b>opgeblazen</div><div><b class="num">${nl(e.payouts)}</b>payouts</div></div><div class="mute" style="font-size:12px;margin-top:6px">uitbetaald ${usd(e.paid)} · accountkosten ${usd(e.fees)} · handelskosten ${usd(e.trade_costs)}${e.days_to_pass!=null?` · ${f1(e.days_to_pass)} dagen tot gehaald`:''}${e.funded_days!=null?` · ${f1(e.funded_days)} dagen funded`:''}</div></div>`).join('')).join('')||'<div class="empty">De schaduwaccounts worden gekocht zodra de eerste live sessie is afgerond. Vanaf dan zie je hier per firm en inzet wat is gehaald, opgeblazen en uitbetaald.</div>';
+  const R=L.regimes||{best:[],confirmed:[]};
+  $('#l-reg-sub').textContent=`${R.cells} combinaties van strategiesoort en marktomstandigheid worden gevolgd; ${R.confirmed.length} zijn live bevestigd. Hieronder de sterkste aanwijzingen tot nu toe.`;
+  $('#l-reg').innerHTML=R.best.slice(0,6).map(c=>`<div class="st" style="grid-template-columns:1fr"><div><span class="n">${esc(FAM[c.family]||c.family)}</span> <span class="mute">bij ${esc(DIM[c.dim]||c.dim)} ${esc(BK[c.bucket]||c.bucket)}</span><div class="meta"><span class="num up">${fR(c.mean)}</span> per trade · ${c.days} dagen · ${c.trades} trades${c.confirmed?' · <b style="color:var(--acc)">bevestigd</b>':''}</div></div></div>`).join('')||'<div class="empty">Nog geen aanwijzingen.</div>';
+  const ev=L.evolution||[],last=ev[ev.length-1],ru=L.rules;
+  $('#l-evo').textContent=`Elke week stopt de lus strategieën die na minstens ${ru.prove_days} live dagen en ${ru.prove_trades} trades aantoonbaar verliezen, hooguit ${Math.round(ru.max_turnover*100)}% per keer. Daarvoor komen nieuwe in de plaats: varianten van winnaars en compleet nieuwe, die duidelijk anders moeten handelen dan wat er al draait. ${last?`Laatste ronde (${last.week.slice(5)}): ${last.retired} gestopt, ${last.born} nieuw.`:'Er is nog geen ronde geweest.'} Tot nu toe gestopt: ${L.retired}.`;
 }
 async function load(){
   const get=async n=>{try{const r=await fetch(n+'?t='+Date.now(),{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}};

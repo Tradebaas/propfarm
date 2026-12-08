@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
-from .config import BANKROLL, COSTS, FIRMS, LEARN, MARKETS, STREAMS
+from .config import BANKROLL, COMMISSION, FIRMS, LEARN, MARKETS, MINI_COMMISSION, SLIPPAGE_TICKS, STREAMS
 from .learn import Learner
 from .strategies import build
 
@@ -14,15 +14,30 @@ def trading_day(ts):
     return (ts.astimezone(ET) + timedelta(hours=7)).date()
 
 
+def slippage(market):
+    return SLIPPAGE_TICKS * MARKETS[market]["tick"]
+
+
+def commission(market, firm=None):
+    rates = [COMMISSION[f].get(market, COMMISSION["topstep"][market]) for f in ([firm] if firm else COMMISSION)]
+    return max(rates)
+
+
+def fees(market, firm, n):
+    mini, k = MINI_COMMISSION[firm].get(market), MARKETS[market].get("ratio", 10)
+    if mini is None:
+        return n * commission(market, firm)
+    return (n // k) * mini + (n % k) * commission(market, firm)
+
+
 def costs(market):
-    m = MARKETS[market]
-    comm = COSTS["commission_rt_micro"] if m["micro"] else COSTS["commission_rt_mini"]
-    return COSTS["slippage_ticks"] * m["tick"], comm / m["pv"]
+    return slippage(market), commission(market) / MARKETS[market]["pv"]
 
 
 class Account:
     def __init__(self, **kw):
         self.__dict__.update(kw)
+        self.__dict__.setdefault("trade_costs", 0.0)
 
     @classmethod
     def new(cls, id, firm, stream, day, risk):
@@ -56,23 +71,27 @@ class Account:
             minis = next(n for lim, n in f["scaling"] if self.day_start < lim)
         else:
             minis = f["funded_max_minis"]
-        return minis * (10 if MARKETS[self.market]["micro"] else 1)
+        m = MARKETS[self.market]
+        return minis * m.get("ratio", 10 if m["micro"] else 1)
 
     def _unreal(self, price):
         p = self.pos
         return p["dir"] * (price - p["entry"]) * MARKETS[self.market]["pv"] * p["n"]
 
     def _close(self, price, reason, day):
-        slip, _ = costs(self.market)
         m = MARKETS[self.market]
         p = self.pos
-        fill = price - p["dir"] * slip
-        comm = (COSTS["commission_rt_micro"] if m["micro"] else COSTS["commission_rt_mini"]) * p["n"]
-        pnl = p["dir"] * (fill - p["entry"]) * m["pv"] * p["n"] - comm
+        side = slippage(self.market) * m["pv"] * p["n"]
+        slip = 2 * side
+        comm = fees(self.market, self.firm, p["n"])
+        gross = p["dir"] * (price - p["entry"]) * m["pv"] * p["n"] + side
+        pnl = gross - slip - comm
         self.B += pnl
         self.day_pnl += pnl
+        self.trade_costs += slip + comm
         self.pos = None
-        return {"pnl": round(pnl, 2), "n": p["n"], "dir": p["dir"], "entry": p["entry"], "exit": fill, "reason": reason}
+        return {"pnl": round(pnl, 2), "gross": round(gross, 2), "commission": round(comm, 2), "slippage": round(slip, 2),
+                "n": p["n"], "dir": p["dir"], "entry": p["entry"], "exit": price, "reason": reason}
 
     def _fail(self, day, reason):
         self.status, self.reason, self.closed_on, self.pos = "failed", reason, day.isoformat(), None
@@ -111,14 +130,14 @@ class Account:
 
     def _open(self, e):
         m = MARKETS[self.market]
-        slip, comm = costs(self.market)
+        slip = slippage(self.market)
         entry = e["price"] + e["dir"] * slip
         dist = abs(entry - e["stop"]) + slip
         room = self.B - self.floor()
         risk = min(self.risk[self.phase], 0.8 * room)
         if self.rules.get("dll"):
             risk = min(risk, 0.8 * (self.rules["dll"] + self.day_pnl))
-        n = min(int(risk // ((dist + comm) * m["pv"])), self.max_contracts())
+        n = min(int(risk // (dist * m["pv"] + commission(self.market, self.firm))), self.max_contracts())
         if n >= 1:
             self.pos = {"dir": e["dir"], "n": n, "entry": entry, "stop": e["stop"]}
             self.trades += 1

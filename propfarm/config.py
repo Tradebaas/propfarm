@@ -1,3 +1,8 @@
+import os
+from pathlib import Path
+
+STORE = Path(os.environ.get("PROPFARM_STORE", Path(__file__).resolve().parent.parent / "store"))
+
 MARKETS = {
     "MES": {"yahoo": "ES=F", "pv": 5.0, "tick": 0.25, "micro": True, "open": "09:30", "close": "16:00"},
     "MNQ": {"yahoo": "NQ=F", "pv": 2.0, "tick": 0.25, "micro": True, "open": "09:30", "close": "16:00"},
@@ -6,7 +11,7 @@ MARKETS = {
     "ZN": {"yahoo": "ZN=F", "pv": 1000.0, "tick": 0.015625, "micro": False, "open": "08:20", "close": "15:00"},
     "M2K": {"yahoo": "RTY=F", "pv": 5.0, "tick": 0.1, "micro": True, "open": "09:30", "close": "16:00"},
     "MYM": {"yahoo": "YM=F", "pv": 0.5, "tick": 1.0, "micro": True, "open": "09:30", "close": "16:00"},
-    "SIL": {"yahoo": "SI=F", "pv": 1000.0, "tick": 0.005, "micro": True, "open": "08:25", "close": "13:25"},
+    "SIL": {"yahoo": "SI=F", "pv": 1000.0, "tick": 0.005, "micro": True, "ratio": 5, "open": "08:25", "close": "13:25"},
     "MHG": {"yahoo": "HG=F", "pv": 2500.0, "tick": 0.0005, "micro": True, "open": "08:10", "close": "13:00"},
     "ZB": {"yahoo": "ZB=F", "pv": 1000.0, "tick": 0.03125, "micro": False, "open": "08:20", "close": "15:00"},
     "M6E": {"yahoo": "6E=F", "pv": 12500.0, "tick": 0.0001, "micro": True, "open": "08:20", "close": "15:00"},
@@ -30,7 +35,16 @@ STRATEGIES = {
 
 STREAMS = [f"{s}:{m}" for s in STRATEGIES for m in LIVE_MARKETS]
 
-COSTS = {"commission_rt_micro": 1.04, "commission_rt_mini": 4.00, "slippage_ticks": 1}
+SLIPPAGE_TICKS = 1
+COMMISSION = {
+    "topstep": {"MES": 1.22, "MNQ": 1.22, "M2K": 1.22, "MYM": 1.22, "MCL": 1.72, "MGC": 1.92, "SIL": 2.72, "MHG": 1.92,
+                "ZN": 2.62, "ZB": 2.76, "M6E": 1.00},
+    "apex": {"MES": 1.04, "MNQ": 1.04, "M2K": 1.04, "MYM": 1.04, "MCL": 1.34, "MGC": 1.34, "M6E": 0.82},
+}
+MINI_COMMISSION = {
+    "topstep": {"MES": 3.78, "MNQ": 3.78, "M2K": 3.78, "MYM": 3.78, "MCL": 4.02, "MGC": 4.32, "SIL": 4.32, "MHG": 4.32, "M6E": 4.22},
+    "apex": {"MES": 3.10, "MNQ": 3.10, "M2K": 3.10, "MYM": 3.10, "MCL": 3.34, "MGC": 3.54, "SIL": 3.54, "MHG": 3.54, "M6E": 3.54},
+}
 
 FIRMS = {
     "topstep": {
@@ -58,4 +72,11 @@ RISK_GRID = {"eval": [600.0, 1000.0, 1500.0, 2000.0], "funded": [300.0, 500.0, 8
 
 LEARN = {"prior_trades": 20, "retire_after": 40, "retire_p": 0.15, "pass_prior": (3.0, 7.0)}
 
-LAB = {"risk": {"eval": 1000.0, "funded": 500.0}, "min_forward": 20, "fdr_q": 0.10, "history_days": 14}
+LAB = {
+    "schema": 3, "history_days": 14, "fdr_q": 0.10,
+    "per_family": 3, "max_corr": 0.7,
+    "profiles": {"low": {"eval": 500.0, "funded": 250.0}, "mid": {"eval": 1000.0, "funded": 500.0}, "high": {"eval": 2000.0, "funded": 800.0}},
+    "prove_days": 20, "prove_trades": 20, "retire_t": -1.5, "idle_days": 60, "max_turnover": 0.1,
+}
+
+REGIMES = {"trend": (-0.5, 0.5), "ratio": (0.8, 1.25), "gap": (0.25, 1.0), "vix": (0.95, 1.05), "tod": (0.25, 0.75), "min_days": 20}

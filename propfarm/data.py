@@ -1,24 +1,23 @@
 import time
-from pathlib import Path
 
 import pandas as pd
 import requests
 
-from .config import MARKETS
+from .config import MARKETS, STORE
 
-BARS_DIR = Path(__file__).parent / "data" / "bars"
 HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]
 HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15"}
+EMPTY = pd.DataFrame(columns=["o", "h", "l", "c", "v"], index=pd.DatetimeIndex([], tz="UTC", name="ts"))
 
 
-def fetch(symbol, rng):
+def fetch(symbol, rng, interval="5m"):
     last = None
     for host in HOSTS:
         for attempt in range(3):
             try:
                 r = requests.get(
                     f"https://{host}/v8/finance/chart/{symbol}",
-                    params={"interval": "5m", "range": rng, "includePrePost": "true"},
+                    params={"interval": interval, "range": rng, "includePrePost": "true"},
                     headers=HEADERS, timeout=20,
                 )
                 r.raise_for_status()
@@ -36,28 +35,45 @@ def fetch(symbol, rng):
 
 
 def load(market):
-    path = BARS_DIR / f"{market}.csv.gz"
-    if not path.exists():
-        return pd.DataFrame(columns=["o", "h", "l", "c", "v"], index=pd.DatetimeIndex([], tz="UTC", name="ts"))
-    df = pd.read_csv(path, index_col="ts", parse_dates=["ts"])
-    df.index = pd.to_datetime(df.index, utc=True)
-    return df
+    path = STORE / "bars" / market
+    if not any(path.glob("*.parquet")):
+        return EMPTY
+    return pd.read_parquet(path).sort_index()
+
+
+def save(market, df, days=None):
+    path = STORE / "bars" / market
+    path.mkdir(parents=True, exist_ok=True)
+    for day, part in df.groupby(df.index.date):
+        if days is None or day in days:
+            part.to_parquet(path / f"{day}.parquet")
+
+
+def load_vix():
+    path = STORE / "vix.parquet"
+    return pd.read_parquet(path)["close"] if path.exists() else pd.Series(dtype=float, name="close", index=pd.Index([], dtype=str))
 
 
 def update(now):
-    BARS_DIR.mkdir(parents=True, exist_ok=True)
     bars, errors = {}, {}
     for market, spec in MARKETS.items():
         old = load(market)
         try:
             new = fetch(spec["yahoo"], "60d" if len(old) == 0 else "5d")
+            new = new[(new.index.second == 0) & (new.index.minute % 5 == 0) & (new.index + pd.Timedelta(minutes=5) <= now)]
             df = pd.concat([old, new])
             df = df[~df.index.duplicated(keep="last")].sort_index()
-            aligned = (df.index.second == 0) & (df.index.minute % 5 == 0)
-            df = df[aligned & (df.index + pd.Timedelta(minutes=5) <= now)]
-            df.to_csv(BARS_DIR / f"{market}.csv.gz", index_label="ts")
+            save(market, df, set(new.index.date))
         except Exception as e:
             errors[market] = str(e)
             df = old
         bars[market] = df
+    try:
+        new = fetch("^VIX", "6mo", "1d")["c"]
+        new.index = new.index.tz_convert("America/New_York").strftime("%Y-%m-%d")
+        vix = pd.concat([load_vix(), new.rename("close")])
+        vix = vix[~vix.index.duplicated(keep="last")].sort_index()
+        vix.to_frame().to_parquet(STORE / "vix.parquet")
+    except Exception as e:
+        errors["VIX"] = str(e)
     return bars, errors

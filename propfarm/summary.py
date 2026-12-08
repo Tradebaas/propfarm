@@ -52,7 +52,7 @@ def build(p, bars, errors, generated, mode):
             "payouts": sum(e["type"] == "payout" for e in ev),
             "payouts_net": round(sum(e.get("net", 0) for e in ev if e["type"] == "payout"), 2),
             "fees": round(sum(e.get("amount", 0) for e in ev if e["type"] == "fee"), 2),
-            "pass_rate": round(p.pass_rate(f), 3),
+            "pass_rate": round(p.pass_rate(f), 3), "trade_costs": round(sum(a.trade_costs for a in acc), 2),
             "max_funded": FIRMS[f]["max_funded"],
         }
 
@@ -76,7 +76,7 @@ def build(p, bars, errors, generated, mode):
             "id": a.id, "firm": a.firm, "phase": a.phase, "status": a.status, "market": market,
             "strategy": STRATEGIES[kind]["name"], "kind": kind, "balance": round(a.B, 2), "floor": round(a.floor(), 2),
             "target": f["target"] if a.phase == "eval" else None, "win_days": a.win_days, "need_days": f["win_days"],
-            "payouts": len(a.payouts), "paid": round(sum(x[2] for x in a.payouts), 2), "cost": round(a.cost, 2),
+            "payouts": len(a.payouts), "paid": round(sum(x[2] for x in a.payouts), 2), "cost": round(a.cost, 2), "trade_costs": round(a.trade_costs, 2),
             "opened": a.opened, "funded_on": a.funded_on, "closed_on": a.closed_on, "reason": a.reason,
             "trades": a.trades, "days": a.days_traded, "risk": a.risk, "in_trade": bool(a.pos), "dir": a.pos["dir"] if a.pos else 0,
             "history": a.history[-40:],

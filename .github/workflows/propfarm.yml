@@ -2,10 +2,13 @@ name: propfarm
 
 on:
   schedule:
-    - cron: "7 * * * 0-5"
+    - cron: "7 6-22/2 * 11,12,1,2,3 1-5"
+    - cron: "40 22 * 11,12,1,2,3 1-5"
+    - cron: "7 5-21/2 * 4-10 1-5"
+    - cron: "40 21 * 4-10 1-5"
   push:
     branches: [main]
-    paths: ["propfarm/**", "!propfarm/data/**", "!propfarm/out/**", "!propfarm/lab_db/**", "site/**", ".github/workflows/propfarm.yml"]
+    paths: ["propfarm/**", "site/**", ".github/workflows/propfarm.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -18,9 +21,14 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: data
+          path: store
+          fetch-depth: 2
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -29,21 +37,22 @@ jobs:
       - run: python -m propfarm.lab
       - if: github.event_name != 'schedule'
         run: python -m propfarm.run replay
-      - name: Commit state
+      - name: Save store
+        working-directory: store
         run: |
           git config user.name "propfarm-bot"
           git config user.email "propfarm-bot@users.noreply.github.com"
-          git add propfarm/data propfarm/out propfarm/lab_db
+          git add -A
           git diff --cached --quiet && exit 0
-          git commit -m "propfarm: $(date -u +%FT%H:%MZ) [skip ci]"
-          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
-          exit 1
+          today=$(date -u +%F)
+          if [ "$(git log -1 --format=%cs)" = "$today" ]; then git commit -q --amend -m "store $today"; else git commit -q -m "store $today"; fi
+          git push -f origin HEAD:data
       - name: Publish dashboard
         run: |
           mkdir _site && cp site/* _site/
-          cp propfarm/out/live/summary.json _site/summary.json
-          cp propfarm/out/replay/summary.json _site/replay.json
-          cp propfarm/out/lab/summary.json _site/lab.json
+          cp store/live/summary.json _site/summary.json
+          cp store/replay/summary.json _site/replay.json
+          cp store/lab/summary.json _site/lab.json
           touch _site/.nojekyll
           cd _site && git init -q -b gh-pages && git add -A
           git -c user.name="propfarm-bot" -c user.email="propfarm-bot@users.noreply.github.com" commit -qm "dashboard $(date -u +%FT%H:%MZ)"
