@@ -4,6 +4,7 @@ import math
 import numpy as np
 import pandas as pd
 
+from . import money
 from .config import FIRMS, LAB, MARKETS, REGIMES
 
 DIMS = ["trend", "vol", "volume", "gap", "vix", "sentiment", "dow", "phase", "tod", "rvol"]
@@ -80,7 +81,7 @@ def verdict(accounts, days):
             "net_positive": int((net["paid"] > net["fees"]).sum()), "trading_positive": int((net["pnl"] > 0).sum())}
 
 
-def leaderboard(trades, cat, ctx, accounts, backtest, live_start):
+def leaderboard(trades, cat, ctx, accounts, backtest, live_start, sl):
     meta = catalog_frame(cat, live_start)
     days = {m: np.sort(g["day"].to_numpy()) for m, g in ctx.groupby("market")}
     n_bt, n_fwd = [], []
@@ -104,6 +105,7 @@ def leaderboard(trades, cat, ctx, accounts, backtest, live_start):
     sids = meta["sid"].to_numpy()
     board = meta.set_index("sid").join(window(agg, True, sids, n_fwd, "fwd", True)).join(window(agg, False, sids, n_bt, "bt", False))
     board = board.join(prop_stats(accounts).add_prefix("prop_")).join(prop_stats(backtest)[BT_PROP].add_prefix("btprop_"))
+    board = board.join(money.per_strategy(sl, sids))
     board = board.reset_index()
     active = board["retired"].isna().to_numpy()
     board["fwd_p"] = [p_positive(x) for x in board["fwd_t"]]
@@ -114,7 +116,8 @@ def leaderboard(trades, cat, ctx, accounts, backtest, live_start):
     combos = len(FIRMS) * len(LAB["profiles"])
     blown = flags(accounts).groupby(["sid", "firm", "profile"])["blown"].any().groupby("sid").sum().reindex(board["sid"]).fillna(0).to_numpy()
     board["knocked_out"] = (blown == combos) & (board["prop_passed"].fillna(0) == 0).to_numpy()
-    order = board[active & ~board["knocked_out"].to_numpy()].sort_values(["phase", "score"], ascending=[False, False]).index
+    order = board[active & ~board["knocked_out"].to_numpy()].sort_values(
+        ["usd_ranked", "usd_ev", "usd_p_pass", "phase", "score"], ascending=[False, False, False, False, False], na_position="last").index
     board["rank"] = pd.Series(np.arange(1, len(order) + 1), index=order)
     return board
 
@@ -164,7 +167,7 @@ def clean(x):
     return x
 
 
-def summarize(board, t, cells, accounts, backtest, payouts, current, state, now, errors):
+def summarize(board, t, cells, accounts, backtest, payouts, current, state, now, errors, sl, books):
     active = board[board["retired"].isna()]
     live = bool((active["phase"] == "live").any())
     cats = {}
@@ -184,7 +187,8 @@ def summarize(board, t, cells, accounts, backtest, payouts, current, state, now,
             rows.append({**{k: r[k] for k in keep}, "params": json.loads(r["params"]),
                          "live": {k: r[f"fwd_{k}"] for k in stat + ["freq", "pf"]}, "backtest": {k: r[f"bt_{k}"] for k in stat},
                          "prop": {k[5:]: v for k, v in r.items() if k.startswith("prop_")},
-                         "btprop": {k[7:]: v for k, v in r.items() if k.startswith("btprop_")}})
+                         "btprop": {k[7:]: v for k, v in r.items() if k.startswith("btprop_")},
+                         "usd": {k[4:]: v for k, v in r.items() if k.startswith("usd_")}})
         return rows
     leaders = top(["rank"])
     funded = top(["prop_passed", "prop_pnl_total"], "prop_passed")
@@ -210,7 +214,10 @@ def summarize(board, t, cells, accounts, backtest, payouts, current, state, now,
         "trades_total": len(t), "trades_fwd": int(t["fwd"].sum()), "cost_mean": t["cost_r"].mean(), "gross_mean": (t["r"] + t["cost_r"]).mean(),
         "categories": cats, "leaders": leaders, "top_funded": funded, "top_paid": paid,
         "verdict": {"live": verdict(accounts, days_live), "backtest": verdict(backtest, days_bt)}, "promoted": int(active["promoted"].sum()), "economics": econ,
-        "evolution": state["evolution"][-8:], "rules": {k: LAB[k] for k in ("prove_days", "prove_trades", "retire_t", "max_turnover", "max_corr")},
+        "evolution": state["evolution"][-8:],
+        "rules": {k: LAB[k] for k in ("prove_days", "prove_trades", "retire_t", "max_turnover", "max_corr", "min_resolved", "usd_retire_resolved")},
+        "money": money.summary_rows(sl), "pooled_pass": money.pooled_pass(sl), "ranked": int(active["usd_ranked"].astype(bool).sum()),
+        "playbooks": books,
         "picture": {"markets": {m: {k: c[k] for k in ("trend", "vol", "volume")} | {"ret5": c["ret5"]} for m, c in current.items()},
                     "vix": mes.get("vix_level"), "vix_trend": mes.get("vix"), "sentiment": mes.get("sentiment")},
         "regimes": {"cells": len(cells), "confirmed": [c for c in cells if c["confirmed"]], "best": best},

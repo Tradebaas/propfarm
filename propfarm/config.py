@@ -46,19 +46,23 @@ MINI_COMMISSION = {
     "apex": {"MES": 3.10, "MNQ": 3.10, "M2K": 3.10, "MYM": 3.10, "MCL": 3.34, "MGC": 3.54, "SIL": 3.54, "MHG": 3.54, "M6E": 3.54},
 }
 
+# Rules checked on 2026-12-10 against help.topstep.com (payout policy, consistency, XFA parameters) and the
+# Apex 50K EOD rules (help center payout page plus a guide verified 2026-11-12). Apex evaluation price and any PA
+# activation fee are not published outside checkout: $109 and $0 are assumptions.
 FIRMS = {
     "topstep": {
         "eval_price": 49.0, "rebill_days": 30, "activation": 149.0,
-        "target": 3000.0, "mll": 2000.0, "eval_lock": 0.0, "consistency": 0.5,
-        "eval_max_minis": 5, "funded_split": 0.9, "payout_cap": 5000.0, "payout_frac": 0.5,
+        "target": 3000.0, "mll": 2000.0, "eval_lock": 0.0, "consistency": 0.55,
+        "eval_max_minis": 5, "funded_split": 0.9, "payout_cap": 2000.0, "payout_frac": 0.5,
         "payout_min": 125.0, "win_day": 150.0, "win_days": 5,
         "scaling": [(1500.0, 2), (2000.0, 3), (float("inf"), 5)],
         "max_funded": 5,
     },
     "apex": {
         "eval_price": 109.0, "access_days": 30, "activation": 0.0,
-        "target": 3000.0, "mll": 2000.0, "lock": 100.0, "dll": 1000.0,
-        "eval_max_minis": 6, "funded_max_minis": 3, "funded_split": 1.0,
+        "target": 3000.0, "mll": 2000.0, "eval_lock": 1000.0, "lock": 100.0, "dll": 1000.0,
+        "eval_max_minis": 6, "funded_split": 1.0,
+        "funded_tiers": [(1500.0, 2, 1000.0), (3000.0, 3, 1000.0), (6000.0, 4, 2000.0), (float("inf"), 4, 3000.0)],
         "ladder": [1500.0, 1500.0, 2000.0, 2500.0, 2500.0, 3000.0],
         "payout_min": 500.0, "min_balance": 2600.0, "safety_net": 2100.0,
         "win_day": 250.0, "win_days": 5, "consistency": 0.5,
@@ -77,6 +81,18 @@ LAB = {
     "per_family": 3, "max_corr": 0.7,
     "profiles": {"low": {"eval": 500.0, "funded": 250.0}, "mid": {"eval": 1000.0, "funded": 500.0}, "high": {"eval": 2000.0, "funded": 800.0}},
     "prove_days": 20, "prove_trades": 20, "retire_t": -1.5, "idle_days": 60, "max_turnover": 0.1,
+    # dollar verdict: shrinkage toward the pooled firm/profile result, minimum finished attempts before a strategy is
+    # ranked, and finished attempts without a single pass before it is retired
+    "shrink_attempts": 4, "shrink_funded": 2, "min_resolved": 3, "usd_retire_resolved": 6, "mature_days": 14, "min_matured": 3,
+}
+
+# Combinations a trader could actually run: each week the picks are frozen from what the lab knew at that moment,
+# then accounts are bought on them (up to the caps per firm, refilled the day after one closes) and played out on the
+# live trades. "random" is the control group: if picking by the lab does not beat it, the lab is not learning.
+PLAYBOOKS = {
+    "top3": {"label": "Top 3", "pick": "top", "n": 3, "caps": {"topstep": 5, "apex": 10}},
+    "top10": {"label": "Top 10", "pick": "top", "n": 10, "caps": {"topstep": 5, "apex": 10}},
+    "random": {"label": "Willekeurig (controle)", "pick": "random", "n": 10, "profile": "mid", "caps": {"topstep": 5, "apex": 10}},
 }
 
 REGIMES = {"trend": (-0.5, 0.5), "ratio": (0.8, 1.25), "gap": (0.25, 1.0), "vix": (0.95, 1.05), "tod": (0.25, 0.75), "min_days": 20}

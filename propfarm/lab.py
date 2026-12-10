@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from . import analysis, data, shadow
+from . import analysis, data, money, playbook, shadow
 from .config import LAB, MARKETS, REGIMES, STORE
 from .engine import commission, slippage, trading_day
 from .families import CATEGORY, INF, SPACE, Frame, signals
@@ -256,14 +256,20 @@ def propose(cat, winners, hints, rng):
             "params": {k: v[int(rng.integers(len(v)))] for k, v in SPACE[fam].items()}}
 
 
-def evolve(cat, board, cells, fr, trades, today, rng, target):
+def evolve(cat, board, cells, fr, trades, today, rng, target, p0):
     b = board[board["retired"].isna()]
     proven = b[(b["fwd_days"] >= LAB["prove_days"]) & (b["fwd_n"] >= LAB["prove_trades"])]
     limit = max(1, int(LAB["max_turnover"] * len(b)))
-    out = proven[proven["fwd_t"] < LAB["retire_t"]].nsmallest(limit, "fwd_t")["sid"].tolist()
-    out += b[(b["fwd_days"] >= LAB["idle_days"]) & (b["fwd_n"] == 0)]["sid"].tolist()[:limit - len(out)]
+    broke = b[money.hopeless(b, p0)].sort_values("usd_resolved", ascending=False)["sid"].tolist()
+    out = broke[:limit]
+    out += [s for s in proven[proven["fwd_t"] < LAB["retire_t"]].nsmallest(limit, "fwd_t")["sid"].tolist() if s not in out][:limit - len(out)]
+    out += [s for s in b[(b["fwd_days"] >= LAB["idle_days"]) & (b["fwd_n"] == 0)]["sid"].tolist() if s not in out][:limit - len(out)]
     out += [sid for sid in b[b["knocked_out"]]["sid"].tolist() if sid not in out]
-    winners = proven[proven["fwd_t"] > 1.0].nlargest(max(1, len(proven) // 4), "fwd_t")["sid"].tolist()
+    earners = b[b["usd_ranked"].astype(bool) & (b["usd_passed"].fillna(0) > 0)].sort_values(["usd_ev", "usd_p_pass"], ascending=False, na_position="last")
+    winners = earners.head(max(1, len(earners) // 4))["sid"].tolist()
+    winners += [s for s in b[b["usd_paid"].fillna(0) > 0]["sid"].tolist() if s not in winners]
+    if not winners:
+        winners = proven[proven["fwd_t"] > 1.0].nlargest(max(1, len(proven) // 4), "fwd_t")["sid"].tolist()
     hints = [c for c in cells if c["dim"] in DAY_DIMS and c["days"] >= 10 and c["t"] > 1.5]
     for sid in out:
         cat[sid]["retired"] = today
@@ -317,9 +323,10 @@ def store_trades(rows):
 def analyse(trades, cat, ctx, live_start):
     accounts, payouts = shadow.run(trades, cat, live_start)
     backtest, _ = shadow.run(trades, cat, live_start, backtest=True)
-    board = analysis.leaderboard(trades, cat, ctx, accounts, backtest, live_start)
+    sl = money.slots(accounts)
+    board = analysis.leaderboard(trades, cat, ctx, accounts, backtest, live_start, sl)
     t = analysis.with_regimes(trades, cat, ctx, live_start)
-    return accounts, payouts, backtest, board, t, analysis.regimes(t)
+    return accounts, payouts, backtest, board, t, analysis.regimes(t), sl
 
 
 def main():
@@ -359,11 +366,12 @@ def main():
     ctx_df = pd.DataFrame([r[4] for frs in fr.values() for r in frs])
     ctx_df.to_parquet(DB / "context.parquet", index=False)
     trades = pd.read_parquet(DB / "trades")
-    accounts, payouts, backtest, board, t, cells = analyse(trades, cat, ctx_df, state["live_start"])
+    accounts, payouts, backtest, board, t, cells, sl = analyse(trades, cat, ctx_df, state["live_start"])
     retired, born, new = [], [], []
     if week != state["week"]:
         if state["week"] is not None:
-            retired, born, new = evolve(cat, board, cells, fr, trades, today, np.random.default_rng(int(today.replace("-", ""))), state["target"])
+            retired, born, new = evolve(cat, board, cells, fr, trades, today, np.random.default_rng(int(today.replace("-", ""))), state["target"],
+                                        money.pooled_pass(sl))
             state["evolution"] = (state["evolution"] + [{"week": week, "retired": len(retired), "born": len(born)}])[-52:]
             store_trades(new)
             save_catalog(cat)
@@ -372,14 +380,18 @@ def main():
         if new:
             trades = pd.read_parquet(DB / "trades")
         if retired or born:
-            accounts, payouts, backtest, board, t, cells = analyse(trades, cat, ctx_df, state["live_start"])
+            accounts, payouts, backtest, board, t, cells, sl = analyse(trades, cat, ctx_df, state["live_start"])
+    live_trades = trades[trades["day"] >= trades["sid"].map({s["sid"]: max(state["live_start"], s["born"]) for s in cat})]
+    playbook.update_picks(state, board, sl, live_trades["day"].max() if len(live_trades) else state["live_start"], week)
+    days = sorted(d for d in ctx_df["day"].unique() if d >= state["live_start"])
+    books = playbook.run(live_trades, cat, state, days)
     accounts.to_parquet(DB / "accounts.parquet", index=False)
     backtest.to_parquet(DB / "accounts_backtest.parquet", index=False)
     payouts.to_parquet(DB / "payouts.parquet", index=False)
     board.to_parquet(DB / "leaderboard.parquet", index=False)
     pd.DataFrame(cells).to_parquet(DB / "regimes.parquet", index=False)
     state_f.write_text(json.dumps(state))
-    summary = analysis.summarize(board, t, cells, accounts, backtest, payouts, current, state, now, ERRORS)
+    summary = analysis.summarize(board, t, cells, accounts, backtest, payouts, current, state, now, ERRORS, sl, books)
     (DB / "summary.json").write_text(json.dumps(summary, separators=(",", ":")))
     print(f"lab ok: {len(board)} strategies, {len(rows)} new trades, {len(trades)} total, {len(accounts)} accounts, errors={ERRORS}")
 

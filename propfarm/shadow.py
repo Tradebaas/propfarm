@@ -90,7 +90,7 @@ def _trade(a, dist, r, cost_r, mae_r):
     slip = 2 * slippage(a.market) * spec["pv"]
     floor = a.floor()
     risk = min(a.risk[a.phase], 0.8 * (a.B - floor))
-    dll = a.rules.get("dll")
+    dll = a.dll()
     if dll:
         risk = min(risk, 0.8 * (dll + a.day_pnl))
     n = min(int(risk // (dist * spec["pv"] + slip + commission(a.market, a.firm))), a.max_contracts())

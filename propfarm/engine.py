@@ -61,7 +61,15 @@ class Account:
             if self.phase == "funded" and self.payouts:
                 return 0.0
             return min(self.peak - f["mll"], f["eval_lock"])
-        return min(self.peak - f["mll"], f["lock"])
+        return min(self.peak - f["mll"], f["eval_lock"] if self.phase == "eval" else f["lock"])
+
+    def tier(self):
+        return next(t for t in self.rules["funded_tiers"] if self.day_start < t[0])
+
+    def dll(self):
+        if "dll" not in self.rules:
+            return None
+        return self.tier()[2] if self.phase == "funded" else self.rules["dll"]
 
     def max_contracts(self):
         f = self.rules
@@ -70,7 +78,7 @@ class Account:
         elif self.firm == "topstep":
             minis = next(n for lim, n in f["scaling"] if self.day_start < lim)
         else:
-            minis = f["funded_max_minis"]
+            minis = self.tier()[1]
         m = MARKETS[self.market]
         return minis * m.get("ratio", 10 if m["micro"] else 1)
 
@@ -112,7 +120,7 @@ class Account:
                 self.pos = None
                 self._fail(day, "max loss limit")
                 return [{"type": "breach", "reason": "max loss limit"}]
-            dll = self.rules.get("dll")
+            dll = self.dll()
             if dll and self.day_pnl + self._unreal(worst) <= -dll:
                 loss = -dll - self.day_pnl
                 self.B += loss
@@ -135,8 +143,8 @@ class Account:
         dist = abs(entry - e["stop"]) + slip
         room = self.B - self.floor()
         risk = min(self.risk[self.phase], 0.8 * room)
-        if self.rules.get("dll"):
-            risk = min(risk, 0.8 * (self.rules["dll"] + self.day_pnl))
+        if self.dll():
+            risk = min(risk, 0.8 * (self.dll() + self.day_pnl))
         n = min(int(risk // (dist * m["pv"] + commission(self.market, self.firm))), self.max_contracts())
         if n >= 1:
             self.pos = {"dir": e["dir"], "n": n, "entry": entry, "stop": e["stop"]}

@@ -70,10 +70,50 @@ def test_apex_consistency_blocks_payout():
     assert a.B == 3040
 
 
-def test_apex_floor_locks_at_100():
+def test_apex_eval_floor_trails_until_target_balance():
     a = acct("apex")
     settle_with(a, 2500)
+    assert a.floor() == 500
+    settle_with(a, 400)
+    assert a.floor() == 900
+
+
+def test_apex_funded_floor_locks_at_100():
+    a = acct("apex", "funded")
+    settle_with(a, 2500)
     assert a.floor() == 100
+
+
+def test_apex_funded_tiers_set_size_and_dll():
+    a = acct("apex", "funded")
+    assert a.max_contracts() == 20 and a.dll() == 1000
+    a.day_start = 1600
+    assert a.max_contracts() == 30 and a.dll() == 1000
+    a.day_start = 3500
+    assert a.max_contracts() == 40 and a.dll() == 2000
+    a.day_start = 7000
+    assert a.dll() == 3000
+    assert acct("apex").dll() == 1000 and acct("topstep").dll() is None
+
+
+def test_topstep_consistency_is_55_percent():
+    a = acct("topstep")
+    settle_with(a, 1640)
+    settle_with(a, 1400)
+    assert a.status == "pending"
+    b = acct("topstep")
+    settle_with(b, 1800)
+    settle_with(b, 1300)
+    assert b.status == "active"
+
+
+def test_topstep_payout_capped_at_2000():
+    a = acct("topstep", "funded")
+    settle_with(a, 6000)
+    evs = []
+    for _ in range(4):
+        evs += settle_with(a, 200)
+    assert evs == [{"type": "payout", "gross": 2000.0, "net": 1800.0}]
 
 
 def test_mll_breach_intrabar_and_dll():

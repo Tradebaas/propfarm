@@ -22,6 +22,20 @@ Ten streams (two strategies on five markets) trade real evaluations bought from 
 - Weekly evolution: a strategy with at least 20 live days and 20 live trades whose t-stat is below -1.5 is retired (at most 10% per week) and replaced by a mutation of a winner (parameter change, regime filter, other market) or a fresh draw, subject to the same correlation test.
 - A strategy is only marked as proven when its live results pass Benjamini-Hochberg at q=0.10 across all active strategies.
 
+## Dollar verdict
+
+Strategies are ranked on what one account would earn, not on R per trade: pass rate × payout per funded account − account costs, at the best firm and risk profile for that strategy. Small samples are shrunk toward the pooled result of all strategies on the same firm and profile; open attempts count as not passed yet. Payout value stays unknown until at least three funded accounts in a pool had 14 days to earn one; until then the ranking uses the pass rate. A strategy counts as ranked after three finished attempts.
+
+Weekly evolution retires strategies that finished six or more attempts without a single pass while the pooled pass rate makes that unlikely (below 5%), plus the R-based rule below. New variants are mutations of strategies that pass evaluations and get paid.
+
+## Playbooks
+
+A trader's view on top of the lab (`PLAYBOOKS` in `config.py`): each week the top 3 and top 10 strategies are frozen from what the lab knew at that moment, together with a random control set. Accounts are bought on those picks up to 5 at Topstep and 10 at Apex, replaced the day after one closes, and played out on the live trades with the full firm rules. The dashboard shows per playbook and per week what was bought, passed, funded and paid out, and the net result. If the lab's picks do not beat the random set, the lab is not learning.
+
+## Firm rules
+
+Checked on 2026-12-10: Topstep 50K consistency 55% (best day / total profit), XFA payout 50% of balance capped at $2,000 (standard path), 5 winning days of $150. Apex 50K EOD: evaluation drawdown trails until the target balance (floor stops at +$1,000), funded drawdown locks at +$100, funded size and daily loss limit scale with profit (2/3/4 minis; $1,000/$1,000/$2,000/$3,000). The Apex evaluation price ($109) and PA activation fee ($0) are assumptions: Apex publishes them only at checkout.
+
 ## Database (`data` branch)
 
 | Path | Content |
@@ -33,7 +47,7 @@ Ten streams (two strategies on five markets) trade real evaluations bought from 
 | `lab/trades/<day>.parquet` | every shadow trade: entry, exit, stop distance, net R, cost in R, MAE, MFE, relative volume at entry |
 | `lab/context.parquet` | market picture per market per day: trend, volatility, volume, gap, VIX, sentiment, calendar, plus how the session turned out |
 | `lab/accounts.parquet`, `lab/payouts.parquet` | every shadow account attempt and every payout |
-| `lab/leaderboard.parquet` | per strategy: Sharpe, drawdown, win rate, frequency, R per trade, profit factor, stake and profit per trade, prop results, rank |
+| `lab/leaderboard.parquet` | per strategy: Sharpe, drawdown, win rate, frequency, R per trade, profit factor, stake and profit per trade, prop results, dollar verdict (`usd_*`), rank |
 | `lab/regimes.parquet` | results per family per market condition |
 
 Query with DuckDB, for example `select * from 'lab/trades/*.parquet' t join 'lab/strategies.parquet' s using (sid) join 'lab/context.parquet' c on c.market = s.market and c.day = t.day`.
