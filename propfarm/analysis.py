@@ -116,8 +116,9 @@ def leaderboard(trades, cat, ctx, accounts, backtest, live_start, sl):
     combos = len(FIRMS) * len(LAB["profiles"])
     blown = flags(accounts).groupby(["sid", "firm", "profile"])["blown"].any().groupby("sid").sum().reindex(board["sid"]).fillna(0).to_numpy()
     board["knocked_out"] = (blown == combos) & (board["prop_passed"].fillna(0) == 0).to_numpy()
+    board["early"] = money.early(board)
     order = board[active & ~board["knocked_out"].to_numpy()].sort_values(
-        ["usd_ranked", "usd_ev", "usd_p_pass", "phase", "score"], ascending=[False, False, False, False, False], na_position="last").index
+        ["usd_ranked", "usd_ev", "early", "phase", "score"], ascending=[False, False, False, False, False], na_position="last").index
     board["rank"] = pd.Series(np.arange(1, len(order) + 1), index=order)
     return board
 
@@ -176,7 +177,7 @@ def summarize(board, t, cells, accounts, backtest, payouts, current, state, now,
         edge = np.where(b["fwd_n"] > 0, b["fwd_mean"], b["bt_mean"])
         cats[c] = {"strategies": len(b), "families": int(b["family"].nunique()), "trades": len(g), "mean": g["r"].mean(),
                    "gross": (g["r"] + g["cost_r"]).mean(), "cost": g["cost_r"].mean(), "positive": int((edge > 0).sum())}
-    keep = ["sid", "rank", "family", "category", "market", "origin", "promoted"]
+    keep = ["sid", "rank", "family", "category", "market", "origin", "promoted", "early"]
     stat = ["n", "days", "mean", "total", "win", "sharpe", "dd", "ratio"]
     a = active[~active["knocked_out"]]
     a = a.fillna({c: 0 for c in a.columns if "prop_" in c})

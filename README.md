@@ -30,7 +30,16 @@ Weekly evolution retires strategies that finished six or more attempts without a
 
 ## Playbooks
 
-A trader's view on top of the lab (`PLAYBOOKS` in `config.py`): each week the top 3 and top 10 strategies are frozen from what the lab knew at that moment, together with a random control set. Accounts are bought on those picks up to 5 at Topstep and 10 at Apex, replaced the day after one closes, and played out on the live trades with the full firm rules. The dashboard shows per playbook and per week what was bought, passed, funded and paid out, and the net result. If the lab's picks do not beat the random set, the lab is not learning.
+A trader's view on top of the lab (`PLAYBOOKS` in `config.py`). Each week the picks are frozen from what the lab knew at that moment (a pick may only be redone while no session has been played on it). Accounts are bought on the picks up to the playbook's caps, replaced the day after one closes, and played out on the live trades with the full firm rules, including Topstep's limit of five funded accounts.
+
+- Strategy choice: top 3 and top 10 of the ranking against a random control set with the same profile rule (5 Topstep, 10 Apex).
+- Account rules, all on the same ten strategies as top 10: low risk, high risk, only Apex (15), only Topstep (15), stop an account after its first payout.
+
+"Leert hij?" on the dashboard compares each playbook with its baseline (top 3 and top 10 against random, rule variants against top 10): pass rate over distinct account paths (identical copies bought the same day count once) and net result per week, each with a 95% band. Pass rates are only judged once both sides have at least ten distinct accounts, at least half of them finished; money needs at least three common weeks.
+
+## Early signal
+
+Until a strategy has finished three attempts and payout values are known, the ranking leans on an early score: the pass lift over the pool (z-score, capped at 3) blended with the live R t-stat per day (capped at 3 and damped for short histories). The weight moves from R to passes as attempts finish.
 
 ## Firm rules
 

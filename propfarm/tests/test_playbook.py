@@ -33,3 +33,36 @@ def test_failed_account_is_replaced_next_day_and_pass_is_counted():
     t = out["total"]
     assert t["failed"] == 5 and t["bought"] == 10
     assert t["passed"] == 5
+
+
+def _days(n):
+    return [f"2026-12-{d:02d}" for d in range(8, 8 + n)]
+
+
+def test_stop_after_first_payout_and_compare():
+    st = state("2026-12-07", [[0, "topstep", "mid"]])
+    days = _days(10)
+    rows = [(0, days[0], 10, 10.0, 1.8, 0.0, 0.1), (0, days[1], 10, 10.0, 1.8, 0.0, 0.1)]
+    rows += [(0, d, 10, 10.0, 0.5, 0.0, 0.1) for d in days[3:9]]
+    out = {b["name"]: b for b in playbook.run(trades(rows), CAT, st, days)}
+    stop, base = out["top10_stop1"], out["top10"]
+    assert base["total"]["payouts"] == 5 and stop["total"]["payouts"] == 5
+    assert any(a["reason"] == "stopped after payout" for a in stop["accounts"])
+    assert stop["total"]["bought"] > base["total"]["bought"]
+    rows_cmp = {c["name"]: c for c in playbook.compare(list(out.values()))}
+    assert rows_cmp["top10_stop1"]["base"] == "top10" and rows_cmp["top10_stop1"]["net"]["verdict"] == "te vroeg"
+
+
+def test_topstep_only_waits_for_free_funded_spot():
+    st = state("2026-12-07", [[0, "topstep", "mid"]])
+    days = _days(4)
+    rows = [(0, days[0], 10, 10.0, 1.8, 0.0, 0.1), (0, days[1], 10, 10.0, 1.8, 0.0, 0.1)]
+    out = {b["name"]: b for b in playbook.run(trades(rows), CAT, st, days)}["top10_topstep"]
+    funded = [a for a in out["accounts"] if a["phase"] == "funded"]
+    pending = [a for a in out["accounts"] if a["status"] == "pending"]
+    assert len(funded) == 5 and len(pending) == 10
+
+
+def test_verdict_needs_band_outside_zero():
+    assert playbook.verdict(None, None) == "te vroeg"
+    assert playbook.verdict(0.1, 0.3) == "beter" and playbook.verdict(-0.3, -0.1) == "slechter" and playbook.verdict(-0.1, 0.2) == "nog niet te zeggen"

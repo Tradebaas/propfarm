@@ -392,6 +392,7 @@ def main():
     pd.DataFrame(cells).to_parquet(DB / "regimes.parquet", index=False)
     state_f.write_text(json.dumps(state))
     summary = analysis.summarize(board, t, cells, accounts, backtest, payouts, current, state, now, ERRORS, sl, books)
+    summary["learning"] = analysis.clean(playbook.compare(books))
     (DB / "summary.json").write_text(json.dumps(summary, separators=(",", ":")))
     print(f"lab ok: {len(board)} strategies, {len(rows)} new trades, {len(trades)} total, {len(accounts)} accounts, errors={ERRORS}")
 

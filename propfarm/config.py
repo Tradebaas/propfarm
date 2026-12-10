@@ -83,16 +83,26 @@ LAB = {
     "prove_days": 20, "prove_trades": 20, "retire_t": -1.5, "idle_days": 60, "max_turnover": 0.1,
     # dollar verdict: shrinkage toward the pooled firm/profile result, minimum finished attempts before a strategy is
     # ranked, and finished attempts without a single pass before it is retired
-    "shrink_attempts": 4, "shrink_funded": 2, "min_resolved": 3, "usd_retire_resolved": 6, "mature_days": 14, "min_matured": 3,
+    "shrink_attempts": 4, "shrink_funded": 2, "min_resolved": 3, "usd_retire_resolved": 6, "mature_days": 14, "min_matured": 3, "early_days": 10,
 }
 
 # Combinations a trader could actually run: each week the picks are frozen from what the lab knew at that moment,
 # then accounts are bought on them (up to the caps per firm, refilled the day after one closes) and played out on the
-# live trades. "random" is the control group: if picking by the lab does not beat it, the lab is not learning.
+# live trades.
+# - "keuze": does picking by the lab beat chance? "random" is the control group, with the same profile rule.
+# - "regels": the same ten strategies as "top10" under different account rules, compared against "top10".
+BASE_CAPS = {"topstep": 5, "apex": 10}
 PLAYBOOKS = {
-    "top3": {"label": "Top 3", "pick": "top", "n": 3, "caps": {"topstep": 5, "apex": 10}},
-    "top10": {"label": "Top 10", "pick": "top", "n": 10, "caps": {"topstep": 5, "apex": 10}},
-    "random": {"label": "Willekeurig (controle)", "pick": "random", "n": 10, "profile": "mid", "caps": {"topstep": 5, "apex": 10}},
+    "top3": {"label": "Top 3", "group": "keuze", "pick": "top", "n": 3, "caps": BASE_CAPS},
+    "top10": {"label": "Top 10", "group": "keuze", "pick": "top", "n": 10, "caps": BASE_CAPS},
+    "random": {"label": "Willekeurig (controle)", "group": "keuze", "pick": "random", "n": 10, "caps": BASE_CAPS},
+    "top10_low": {"label": "Laag risico", "group": "regels", "pick": "top", "n": 10, "profile": "low", "caps": BASE_CAPS},
+    "top10_high": {"label": "Hoog risico", "group": "regels", "pick": "top", "n": 10, "profile": "high", "caps": BASE_CAPS},
+    "top10_apex": {"label": "Alleen Apex", "group": "regels", "pick": "top", "n": 10, "caps": {"apex": 15}},
+    "top10_topstep": {"label": "Alleen Topstep", "group": "regels", "pick": "top", "n": 10, "caps": {"topstep": 15}},
+    "top10_stop1": {"label": "Stoppen na eerste payout", "group": "regels", "pick": "top", "n": 10, "caps": BASE_CAPS, "stop_after_payouts": 1},
 }
+COMPARE = {"top3": "random", "top10": "random", "top10_low": "top10", "top10_high": "top10", "top10_apex": "top10",
+           "top10_topstep": "top10", "top10_stop1": "top10"}
 
 REGIMES = {"trend": (-0.5, 0.5), "ratio": (0.8, 1.25), "gap": (0.25, 1.0), "vix": (0.95, 1.05), "tod": (0.25, 0.75), "min_days": 20}

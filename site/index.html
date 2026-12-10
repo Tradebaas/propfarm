@@ -175,6 +175,9 @@ h2{font-size:17px;font-weight:700;margin:0 0 4px;letter-spacing:-.02em}
 .book .bh .num{font-size:20px}
 .book .picks{font-size:12px;color:var(--mute);margin-top:8px;line-height:1.5}
 .book details{margin-top:8px;font-size:12.5px}.book summary{cursor:pointer;color:var(--mute);font-weight:600}
+.gh{font-size:13px;font-weight:700;color:var(--mute);margin:14px 0 2px;text-transform:uppercase;letter-spacing:.04em}.gh:first-child{margin-top:4px}
+.lr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-top:1px solid var(--line);align-items:center}.lr:first-child{border-top:0;padding-top:4px}
+.lr .ln{font-size:12.5px;color:var(--mute);grid-column:1/-1}
 .book .ba{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:6px 0;border-top:1px solid var(--line)}
 </style>
 <div class="tiles t4">
@@ -183,6 +186,7 @@ h2{font-size:17px;font-weight:700;margin:0 0 4px;letter-spacing:-.02em}
   <div class="tile"><span>Uitbetalingen</span><b class="num up" id="l-paid"></b><small id="l-pay2"></small></div>
   <div class="tile"><span>Bewezen edge</span><b class="num" id="l-pro"></b><small>door de strenge toets</small></div>
 </div>
+<div class="card"><h2>Leert hij?</h2><p class="sub" id="lr-sub"></p><div id="lr"></div></div>
 <div class="card"><h2>Combinaties</h2><p class="sub" id="pb-sub"></p><div id="pb"></div></div>
 <div class="card hero"><div class="lbl" id="v-lbl"></div><div class="big num" id="v-net" style="font-size:clamp(36px,11vw,52px)">–</div><div class="mute" style="font-size:13px">uitbetaald min accountfees, over alle schaduwaccounts</div>
 <div class="facts" style="margin-top:14px"><div><b class="num" id="v-buy"></b>gekocht</div><div><b class="num" id="v-pass"></b>gehaald</div><div><b class="num" id="v-fund"></b>funded nu</div><div><b class="num" id="v-blown"></b>opgeblazen</div></div>
@@ -349,17 +353,24 @@ function renderLab(){
   $('#v-bt').textContent=`Ter vergelijking, niet live: in de terugblik over ${bv.days} dagen met dezelfde regels werden ${nl(bv.passed)} van ${nl(bv.attempts)} accounts gehaald, met ${nl(bv.payouts)} payouts van samen ${usd(bv.paid)} tegen ${usd(bv.fees)} aan fees. ${nl(bv.net_positive)} van ${nl(bv.strategies)} strategieën hielden daar netto geld over.`;
   const PB=L.playbooks||[],ST={active:'loopt',pending:'gehaald, wordt funded',failed:'opgeblazen',expired:'verlopen',graduated:'klaar na 6 payouts',stopped:'gestopt'};
   const pk=b=>{const g={};(b.picks||[]).forEach(p=>{(g[p.sid]=g[p.sid]||{f:p.family,m:p.market,s:[]}).s.push(`${FIRM[p.firm]} ${PROF[p.profile].toLowerCase()}`)});return Object.values(g).map(x=>`${esc(FAM[x.f]||x.f)} ${esc(MK2[x.m]||x.m)} <span style="opacity:.75">(${esc(x.s.join(', '))})</span>`).join(' · ')};
-  const cap=PB[0]?.caps;
-  $('#pb-sub').textContent=`Wat je had overgehouden als je echt zo had gehandeld. Elke week kiest de lab opnieuw, alleen met wat hij op dat moment wist, en koopt accounts tot ${cap?`${cap.topstep} bij Topstep en ${cap.apex} bij Apex`:'het maximum'}. Valt er een af, dan komt er de volgende dag een nieuwe. De willekeurige set is de controlegroep: wint de lab daar niet van, dan leert hij niet.`;
-  $('#pb').innerHTML=PB.map(b=>{const t=b.total||{};const head=`<div class="bh"><span>${esc(b.label)}</span>${t.days?`<span class="num ${cls(t.net)}">${usd(t.net,1)}</span>`:'<span class="mute" style="font-size:13px;font-weight:500">start na de volgende sessie</span>'}</div>`;
-    const picks=`<div class="picks">Keuze ${b.picked_week?'week '+esc(b.picked_week.slice(6)):''}: ${pk(b)||'nog geen'}</div>`;
+    $('#pb-sub').textContent=`Wat je had overgehouden als je echt zo had gehandeld. Elke week kiest de lab opnieuw, alleen met wat hij op dat moment wist, en koopt accounts tot het maximum van die combinatie. Valt er een af, dan komt er de volgende dag een nieuwe. De willekeurige set is de controlegroep: wint de lab daar niet van, dan leert hij niet.`;
+  const pct=x=>x==null?'–':(Math.round(x*1000)/10).toString().replace('.',',')+'%',pp=x=>(x>0?'+':x<0?'−':'')+Math.abs(Math.round(x*1000)/10).toString().replace('.',',')+' pt';
+  const VC={beter:'g',slechter:'r'};
+  $('#lr-sub').textContent='Elke combinatie tegen zijn vergelijking, over dezelfde dagen. "Beter" of "slechter" staat er pas als het verschil buiten de 95%-band valt. Kopieën van dezelfde strategie op dezelfde dag tellen als één account, want ze handelen identiek. Voor de slaagkans zijn minstens tien unieke accounts per kant nodig, waarvan de helft afgerond (snelle passes komen eerder binnen dan trage fails), voor geld minstens drie weken.';
+  $('#lr').innerHTML=(L.learning||[]).map(c=>{const p=c.pass,n=c.net,v=n.verdict!=='te vroeg'?n.verdict:p.verdict;return `<div class="lr"><span><b>${esc(c.label)}</b> <span class="mute">tegen ${esc(c.base_label)}</span></span><span class="tagc ${VC[v]||''}">${esc(v)}</span>
+    <div class="ln">Slaagkans ${pct(p.a)} tegen ${pct(p.b)} (${nl(p.n_a)} en ${nl(p.n_b)} unieke accounts, ${pct(Math.min(p.done_a||0,p.done_b||0))} afgerond)${p.lo!=null?` · verschil ${pp(p.lo)} tot ${pp(p.hi)}`:''} · ${esc(p.verdict)}</div>
+    <div class="ln" style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span>Netto verschil <b class="num ${cls(n.cum)}">${usd(n.cum,1)}</b> over ${n.weeks} ${n.weeks===1?'week':'weken'}${n.lo!=null?` · per week ${usd(n.lo,1)} tot ${usd(n.hi,1)}`:''} · ${esc(n.verdict)}</span>${spark(n.cum_series,64,24)}</div></div>`}).join('')||'<div class="empty">De vergelijking start zodra de combinaties hun eerste sessie hebben gedraaid.</div>';
+  const rule=b=>`${Object.entries(b.caps).map(([f,c])=>`${c} bij ${FIRM[f]}`).join(' en ')} · inzet ${b.profile?PROF[b.profile].toLowerCase():'beste per firm'}${b.stop_after_payouts?' · account stopt na de eerste payout':''}`;
+  const card=b=>{const t=b.total||{};const head=`<div class="bh"><span>${esc(b.label)}</span>${t.days?`<span class="num ${cls(t.net)}">${usd(t.net,1)}</span>`:'<span class="mute" style="font-size:13px;font-weight:500">start na de volgende sessie</span>'}</div>`;
+    const picks=b.group==='regels'?`<div class="picks">${esc(rule(b))}</div>`:`<div class="picks">${esc(rule(b))}<br>Keuze ${b.picked_week?'week '+esc(b.picked_week.slice(6)):''}: ${pk(b)||'nog geen'}</div>`;
     if(!t.days)return `<div class="book">${head}${picks}</div>`;
     const W=b.weeks||[],mx=Math.max(1,...W.map(w=>Math.abs(w.net)));
     const acc=(b.accounts||[]).map(a=>`<div class="ba"><span>${esc(FIRM[a.firm])} · ${esc(FAM[a.family]||a.family)} ${esc(MK2[a.market]||a.market)}<div class="mute" style="font-size:11.5px">${a.phase==='funded'?'funded':'evaluatie'} · ${esc(ST[a.status]||a.status)}${a.reason&&a.status!=='active'?' · '+esc(a.reason):''} · ${a.trades} trades${a.payouts?` · ${a.payouts} payouts`:''}</div></span><span class="num ${cls(a.balance)}">${usd(a.balance,1)}</span></div>`).join('');
     return `<div class="book">${head}<div class="mute" style="font-size:12px;margin:2px 0 8px">${t.days} ${t.days===1?'handelsdag':'handelsdagen'} sinds ${dd(t.start)} · uitbetaald ${usd(t.paid)} · kosten ${usd(t.fees)}</div>
     <div class="facts"><div><b class="num">${nl(t.bought)}</b>gekocht</div><div><b class="num">${nl(t.passed)}</b>gehaald</div><div><b class="num">${nl(t.funded)}</b>funded</div><div><b class="num">${nl(t.payouts)}</b>payouts</div></div>
     <div style="margin-top:8px">${W.map(w=>`<div class="wk"><span class="mute">wk ${esc(w.week.slice(6))}</span><div><div class="b" style="width:${Math.max(3,Math.abs(w.net)/mx*100)}%;background:${w.net>=0?'var(--up)':'var(--dn)'}"></div></div><span class="num ${cls(w.net)}" style="text-align:right">${usd(w.net,1)}</span></div>`).join('')}</div>
-    ${picks}<details><summary>${nl((b.accounts||[]).filter(a=>a.status==='active'||a.status==='pending').length)} accounts open</summary>${acc}</details></div>`}).join('')||'<div class="empty">De combinaties starten bij de eerste lab-run.</div>';
+    ${picks}<details><summary>${nl((b.accounts||[]).filter(a=>a.status==='active'||a.status==='pending').length)} accounts open</summary>${acc}</details></div>`};
+  $('#pb').innerHTML=[['keuze','Strategiekeuze'],['regels','Spelregels, met dezelfde strategieën als Top 10']].map(([g,h])=>{const xs=PB.filter(b=>b.group===g);return xs.length?`<div class="gh">${h}</div>`+xs.map(card).join(''):''}).join('')||'<div class="empty">De combinaties starten bij de eerste lab-run.</div>';
   const SUB={leaders:`Gesorteerd op wat één account op deze strategie naar verwachting oplevert: slaagkans × uitbetaling per funded account − kosten, bij de beste firm en inzet. Kleine aantallen worden naar het gemiddelde van alle strategieën getrokken. Pas na ${L.rules.min_resolved} afgeronde accounts telt een strategie echt mee (nu ${nl(L.ranked||0)}).`,top_funded:'Strategieën die live de meeste evaluaties haalden.',top_paid:'Strategieën die live het meest uitbetaald kregen.'};
   $('#lb-sub').textContent=SUB[lbK]+(lv.days<10?` Na ${lv.days||0} ${lv.days===1?'dag':'dagen'} is dit nog vooral toeval.`:'');
   const ps=p=>Object.entries(p).map(([k,v])=>k.replace('_',' ')+' '+(Array.isArray(v)?v.map(x=>BK[x]||DIM[x]||x).join(' = '):v>=1e8?'∞':String(BK[v]||v).replace('.',','))).join(' · ');

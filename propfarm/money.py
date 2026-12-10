@@ -43,19 +43,24 @@ def slots(accounts):
     s["cost"] = (s["fees"] + k * s["c0"]) / (s["attempts"] + k)
     s["ev"] = s["p_pass"] * s["value"] - s["cost"]
     s["net"] = s["paid"] - s["fees"]
+    # expected passes and their variance if this slot were as good as the pool: the basis of the pass lift
+    s["exp"] = s["attempts"] * s["p0"]
+    s["var"] = s["attempts"] * s["p0"] * (1 - s["p0"])
     return s.drop(columns=["p0", "v0", "c0", "paid_m"])
 
 
 def per_strategy(sl, sids):
     """Best slot per strategy plus totals over all its slots."""
     cols = ["usd_ev", "usd_firm", "usd_profile", "usd_p_pass", "usd_value", "usd_cost", "usd_attempts", "usd_resolved",
-            "usd_passed", "usd_funded", "usd_payouts", "usd_paid", "usd_fees", "usd_net", "usd_ranked"]
+            "usd_passed", "usd_funded", "usd_payouts", "usd_paid", "usd_fees", "usd_net", "usd_z_pass", "usd_ranked"]
     if not len(sl):
         out = pd.DataFrame(index=pd.Index(sids, name="sid"), columns=cols)
         out["usd_ranked"] = False
         return out
     best = sl.sort_values(["ev", "p_pass", "pnl"], ascending=False, na_position="last").drop_duplicates("sid").set_index("sid")
-    tot = sl.groupby("sid")[["attempts", "resolved", "passed", "funded", "payouts", "paid", "fees", "net"]].sum()
+    tot = sl.groupby("sid")[["attempts", "resolved", "passed", "funded", "payouts", "paid", "fees", "net", "exp", "var"]].sum()
+    tot["z_pass"] = (tot["passed"] - tot["exp"]) / np.sqrt(tot["var"].where(tot["var"] > 0))
+    tot = tot.drop(columns=["exp", "var"])
     out = pd.DataFrame({
         "usd_ev": best["ev"], "usd_firm": best["firm"], "usd_profile": best["profile"], "usd_p_pass": best["p_pass"],
         "usd_value": best["value"], "usd_cost": best["cost"],
@@ -97,3 +102,15 @@ def summary_rows(sl):
             "net_per_account": float((g["paid"].sum() - g["fees"].sum()) / g["attempts"].sum()),
         }
     return out
+
+
+def early(board):
+    """Early signal for the ranking while dollar evidence is thin: the pass lift over the pool (z-score), blended with
+    the live R result per day. The R part is capped and damped for short histories; its weight fades as attempts finish."""
+    r = board["usd_resolved"].fillna(0).to_numpy(float)
+    w = r / (r + LAB["min_resolved"])
+    # capped like the R part: with a tiny pooled pass rate early on, one lucky pass would otherwise dominate
+    z = np.clip(np.nan_to_num(board["usd_z_pass"].to_numpy(float)), -3, 3)
+    days = board["fwd_days"].fillna(0).to_numpy(float)
+    t = np.clip(np.nan_to_num(board["fwd_t"].to_numpy(float)), -3, 3) * days / (days + LAB["early_days"])
+    return w * z + (1 - w) * t
