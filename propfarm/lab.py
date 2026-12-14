@@ -321,12 +321,12 @@ def store_trades(rows):
 
 
 def analyse(trades, cat, ctx, live_start):
-    accounts, payouts = shadow.run(trades, cat, live_start)
-    backtest, _ = shadow.run(trades, cat, live_start, backtest=True)
+    accounts, payouts, trail = shadow.run(trades, cat, live_start)
+    backtest, _, _ = shadow.run(trades, cat, live_start, backtest=True)
     sl = money.slots(accounts)
     board = analysis.leaderboard(trades, cat, ctx, accounts, backtest, live_start, sl)
     t = analysis.with_regimes(trades, cat, ctx, live_start)
-    return accounts, payouts, backtest, board, t, analysis.regimes(t), sl
+    return accounts, payouts, backtest, board, t, analysis.regimes(t), sl, trail
 
 
 def main():
@@ -366,7 +366,7 @@ def main():
     ctx_df = pd.DataFrame([r[4] for frs in fr.values() for r in frs])
     ctx_df.to_parquet(DB / "context.parquet", index=False)
     trades = pd.read_parquet(DB / "trades")
-    accounts, payouts, backtest, board, t, cells, sl = analyse(trades, cat, ctx_df, state["live_start"])
+    accounts, payouts, backtest, board, t, cells, sl, trail = analyse(trades, cat, ctx_df, state["live_start"])
     retired, born, new = [], [], []
     if week != state["week"]:
         if state["week"] is not None:
@@ -380,7 +380,7 @@ def main():
         if new:
             trades = pd.read_parquet(DB / "trades")
         if retired or born:
-            accounts, payouts, backtest, board, t, cells, sl = analyse(trades, cat, ctx_df, state["live_start"])
+            accounts, payouts, backtest, board, t, cells, sl, trail = analyse(trades, cat, ctx_df, state["live_start"])
     live_trades = trades[trades["day"] >= trades["sid"].map({s["sid"]: max(state["live_start"], s["born"]) for s in cat})]
     playbook.update_picks(state, board, sl, live_trades["day"].max() if len(live_trades) else state["live_start"], week)
     days = sorted(d for d in ctx_df["day"].unique() if d >= state["live_start"])
@@ -388,11 +388,13 @@ def main():
     accounts.to_parquet(DB / "accounts.parquet", index=False)
     backtest.to_parquet(DB / "accounts_backtest.parquet", index=False)
     payouts.to_parquet(DB / "payouts.parquet", index=False)
+    trail.to_parquet(DB / "funded_days.parquet", index=False)
     board.to_parquet(DB / "leaderboard.parquet", index=False)
     pd.DataFrame(cells).to_parquet(DB / "regimes.parquet", index=False)
     state_f.write_text(json.dumps(state))
     summary = analysis.summarize(board, t, cells, accounts, backtest, payouts, current, state, now, ERRORS, sl, books)
     summary["learning"] = analysis.clean(playbook.compare(books))
+    summary["funded_trail"] = analysis.clean(analysis.funded_trail(trail))
     (DB / "summary.json").write_text(json.dumps(summary, separators=(",", ":")))
     print(f"lab ok: {len(board)} strategies, {len(rows)} new trades, {len(trades)} total, {len(accounts)} accounts, errors={ERRORS}")
 

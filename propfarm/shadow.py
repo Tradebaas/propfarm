@@ -10,6 +10,7 @@ DEAD = ("failed", "expired", "graduated")
 ACCOUNT_COLS = ["sid", "firm", "profile", "attempt", "opened", "status", "phase", "passed_on", "funded_on", "closed_on", "reason",
                 "balance", "trades", "days_traded", "payouts", "paid", "fees", "trade_costs", "stake", "pnl", "days_to_pass", "funded_days"]
 PAYOUT_COLS = ["sid", "firm", "profile", "attempt", "day", "gross", "net"]
+TRAIL_COLS = ["sid", "firm", "profile", "attempt", "day", "balance", "day_pnl", "win_days", "cycle", "payouts"]
 
 
 def run(trades, cat, live_start, backtest=False):
@@ -18,7 +19,7 @@ def run(trades, cat, live_start, backtest=False):
     t = trades[~live if backtest else live].sort_values(["sid", "day", "t_in"])
     last_day = t["day"].max() if len(t) else live_start
     recs = zip(*(t[c].tolist() for c in ("sid", "day", "dist", "r", "cost_r", "mae_r")))
-    rows, pays = [], []
+    rows, pays, trail = [], [], []
     for sid, tr in itertools.groupby(recs, key=lambda x: x[0]):
         s = cat[sid]
         stream = f"{s['family']}:{s['market']}"
@@ -43,11 +44,14 @@ def run(trades, cat, live_start, backtest=False):
                         a.next_rebill = (dd + timedelta(days=f.get("rebill_days", 30))).isoformat()
                     for x in day_trades:
                         _trade(a, *x)
+                    funded, day_pnl = a.phase == "funded", a.day_pnl
                     for ev in a.settle(dd):
                         if ev["type"] == "pass":
                             a.passed_on = d
                         elif ev["type"] == "payout":
                             pays.append((sid, firm, profile, attempt, d, ev["gross"], ev["net"]))
+                    if funded:
+                        trail.append((sid, firm, profile, attempt, d, round(a.B, 2), round(day_pnl, 2), a.win_days, round(a.cycle, 2), len(a.payouts)))
                     a.history = []
                     if a.status in DEAD and not a.closed_on:
                         a.closed_on = d
@@ -55,7 +59,7 @@ def run(trades, cat, live_start, backtest=False):
                 if retired and a.status not in DEAD:
                     a.status, a.reason, a.closed_on = "stopped", "strategy retired", retired
                 rows.append(_row(a, sid, profile, attempt, end))
-    return pd.DataFrame(rows, columns=ACCOUNT_COLS), pd.DataFrame(pays, columns=PAYOUT_COLS)
+    return pd.DataFrame(rows, columns=ACCOUNT_COLS), pd.DataFrame(pays, columns=PAYOUT_COLS), pd.DataFrame(trail, columns=TRAIL_COLS)
 
 
 def _row(a, sid, profile, attempt, end):

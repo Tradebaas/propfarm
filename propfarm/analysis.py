@@ -156,6 +156,17 @@ def regimes(t):
     return cells
 
 
+def funded_trail(trail):
+    if trail.empty:
+        return []
+    g = trail.groupby("day")
+    out = pd.DataFrame({"n": g.size(), "plus": g["balance"].apply(lambda x: int((x > 0).sum())), "balance": g["balance"].sum(),
+                        "day_pnl": g["day_pnl"].sum(), "w1": g["win_days"].apply(lambda x: int((x >= 1).sum())),
+                        "w3": g["win_days"].apply(lambda x: int((x >= 3).sum())), "w5": g["win_days"].apply(lambda x: int((x >= 5).sum())),
+                        "paid_out": g["payouts"].apply(lambda x: int((x > 0).sum()))})
+    return out.reset_index().to_dict("records")
+
+
 def clean(x):
     if isinstance(x, dict):
         return {k: clean(v) for k, v in x.items()}
