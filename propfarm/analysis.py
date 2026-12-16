@@ -167,6 +167,27 @@ def funded_trail(trail):
     return out.reset_index().to_dict("records")
 
 
+def funded_top(accounts, payouts, trail, cat, n=10):
+    """Best running funded shadow accounts: profit = balance + gross payouts, days with a positive day."""
+    k = ["sid", "firm", "profile", "attempt"]
+    f = accounts[(accounts["phase"] == "funded") & (accounts["status"] == "active")]
+    if f.empty or trail.empty:
+        return []
+    t = trail.merge(f[k], on=k).sort_values("day")
+    days = t.groupby(k, as_index=False).agg(day=("day", "last"), days=("day", "size"),
+                                            plus_days=("day_pnl", lambda x: int((x > 0).sum())))
+    gross = payouts.groupby(k, as_index=False)["gross"].sum()
+    out = days.merge(f[k + ["funded_on", "balance", "payouts", "paid"]], on=k).merge(gross, on=k, how="left")
+    out["profit"] = out["balance"] + out["gross"].fillna(0.0)
+    out = out.sort_values(["profit", "plus_days"], ascending=False).head(n)
+    names = {s["sid"]: s for s in cat}
+    return [{"sid": int(r["sid"]), "family": names[r["sid"]]["family"], "market": names[r["sid"]]["market"], "firm": r["firm"],
+             "profile": r["profile"], "attempt": int(r["attempt"]), "funded_on": r["funded_on"], "day": r["day"],
+             "days": int(r["days"]), "plus_days": int(r["plus_days"]), "profit": round(float(r["profit"]), 2),
+             "balance": round(float(r["balance"]), 2), "payouts": int(r["payouts"]), "paid": round(float(r["paid"]), 2)}
+            for r in out.to_dict("records")]
+
+
 def clean(x):
     if isinstance(x, dict):
         return {k: clean(v) for k, v in x.items()}

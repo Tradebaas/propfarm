@@ -395,6 +395,7 @@ def main():
     summary = analysis.summarize(board, t, cells, accounts, backtest, payouts, current, state, now, ERRORS, sl, books)
     summary["learning"] = analysis.clean(playbook.compare(books))
     summary["funded_trail"] = analysis.clean(analysis.funded_trail(trail))
+    summary["funded_top"] = analysis.clean(analysis.funded_top(accounts, payouts, trail, cat))
     (DB / "summary.json").write_text(json.dumps(summary, separators=(",", ":")))
     print(f"lab ok: {len(board)} strategies, {len(rows)} new trades, {len(trades)} total, {len(accounts)} accounts, errors={ERRORS}")
 
