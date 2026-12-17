@@ -81,8 +81,11 @@ EOF
 
 start() {
   rm -f "$HOME_DIR/STOP"
-  launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
-  launchctl bootstrap "gui/$(id -u)" "$PLIST"
+  if launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1; then
+    launchctl kickstart -k "gui/$(id -u)/$LABEL"   # already loaded: restart in place so new code loads
+  else
+    launchctl bootstrap "gui/$(id -u)" "$PLIST"
+  fi
 }
 
 stop() {
