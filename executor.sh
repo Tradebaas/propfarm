@@ -39,9 +39,12 @@ setup_env() {
   read -rsp "  TopstepX wachtwoord (wordt niet getoond): " pw; echo
   umask 077
   printf 'TOPSTEPX_USERNAME=%s\nTOPSTEPX_PASSWORD=%s\n' "$user" "$pw" > "$ENV_FILE"
+  chmod 600 "$ENV_FILE"
   if [ -n "$acct" ]; then
     echo "TOPSTEPX_ACCOUNT_ID=$acct" >> "$ENV_FILE"
   else
+    echo; echo "Inloggen bij TopStep. Je krijgt eenmalig een code in je mail; typ die hieronder."
+    (cd "$REPO" && "$PY" -m propfarm.executor login)
     echo; echo "Je accounts (gebruik NIET het account van de naked-zone-bot):"
     (cd "$REPO" && "$PY" - <<'PYEOF'
 from propfarm.executor import settings, make_client
