@@ -84,7 +84,7 @@ const stale = ctx => ctx.state.loaded && ctx.now - ctx.state.loaded > 2 * 60 * 6
 widget = {
   layout: 2,
   initialState: { at: "", loaded: 0, top: [], n: 0, plus: 0, trail: [], real: null },
-  refreshMinutes: 30,
+  refreshMinutes: 15,
   async load(ctx) {
     const [rl, rx] = await Promise.all([fetch(URL_LAB), fetch(URL_EXEC)]);
     if (!rl.ok) throw new Error("HTTP " + rl.status + " for lab.json: " + (await rl.text()).slice(0, 200));

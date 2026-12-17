@@ -1,5 +1,5 @@
 {
- "skill": "94bc71aa.904ec915",
+ "skill": "94bc71aa.061abcc2",
  "harness": "1.1",
  "name": "Top funded",
  "prompt": "iPhone widget voor propfarm: vooraan het echte Topstep-account dat live traadt (netto, voortgang naar de Combine-doel, buffer tot max loss, status), en daaronder de top 3 funded shadow-accounts met winstdagen, totale winst en payouts. Bij leeg echt account een nette 'nog niet gekoppeld' staat.",
@@ -23,7 +23,7 @@
   {
    "kind": "poll",
    "origin": "inferred",
-   "minutes": 30
+   "minutes": 15
   }
  ]
 }

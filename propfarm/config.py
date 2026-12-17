@@ -110,6 +110,9 @@ REGIMES = {"trend": (-0.5, 0.5), "ratio": (0.8, 1.25), "gap": (0.25, 1.0), "vix"
 EXECUTOR = {
     "risk": 400.0,
     "remote": "https://github.com/Tradebaas/propfarm.git",
+    # The dashboard/widget data is pushed to the repo's exec branch. The Mac's active GitHub account may
+    # lack write access, so push with this account's gh token when it has one (set to "" to use plain git).
+    "git_account": "Tradebaas",
     # Real Topstep 100K DLL Combine rules. Topstep enforces these itself; here they drive sizing, the
     # per-day loss stop and the dashboard. Account id stays out of git, in TOPSTEPX_ACCOUNT_ID.
     "rules": {"target": 6000.0, "mll": 3000.0, "dll": 2000.0, "max_minis": 10, "consistency": 0.5},

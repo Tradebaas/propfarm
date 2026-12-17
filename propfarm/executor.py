@@ -252,6 +252,20 @@ def publish(summary):
     if not (OUT / ".git").exists():
         git("init", "-q", "-b", "exec")
         git("remote", "add", "origin", EXECUTOR["remote"])
+    # Push with the configured gh account's token when the active account can't write. The token lives only
+    # in the local .git/config (chmod 600) and never in argv, so it stays out of the log on a failed push.
+    url = EXECUTOR["remote"]
+    acct = EXECUTOR.get("git_account")
+    if acct:
+        tok = subprocess.run(["gh", "auth", "token", "-u", acct], capture_output=True, text=True).stdout.strip()
+        if tok:
+            url = EXECUTOR["remote"].replace("https://", f"https://x-access-token:{tok}@", 1)
+    # Plain run, no check: a failure here must not raise an exception that would carry the token into the log.
+    subprocess.run(["git", "-C", str(OUT), "remote", "set-url", "origin", url], capture_output=True)
+    try:
+        os.chmod(OUT / ".git" / "config", 0o600)
+    except OSError:
+        pass
     git("add", "-A")
     today = datetime.now(timezone.utc).date().isoformat()
     has_head = subprocess.run(["git", "-C", str(OUT), "rev-parse", "-q", "--verify", "HEAD"], capture_output=True).returncode == 0
