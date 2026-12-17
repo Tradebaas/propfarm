@@ -24,7 +24,7 @@ python_bin() {
 deps() {
   [ -x "$PY" ] || "$(python_bin)" -m venv "$REPO/.venv"
   "$PY" -m pip install -q --upgrade pip
-  "$PY" -m pip install -q pandas==3.0.5 numpy==2.5.3 curl_cffi==0.7.4 playwright==1.49.1 python-dotenv==1.0.1
+  "$PY" -m pip install -q pandas==3.0.5 numpy==2.5.3 requests==2.34.2 curl_cffi playwright python-dotenv
   "$PY" -m playwright install chromium
 }
 
