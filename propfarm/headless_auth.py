@@ -8,11 +8,12 @@ import asyncio
 import os
 
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-USER_SEL = ['input[name="userName"]', 'input[name="username"]', 'input[name="email"]', 'input[type="email"]',
+USER_SEL = ['input[type="email"]', 'input[name="userName"]', 'input[name="username"]', 'input[name="email"]',
             'input[autocomplete="username"]', 'input[autocomplete="email"]', 'input[id*="user" i]', 'input[id*="email" i]']
-PASS_SEL = ['input[name="password"]', 'input[type="password"]', 'input[autocomplete="current-password"]', 'input[id*="pass" i]']
-NEXT_SEL = ['button[type="submit"]', 'button:has-text("Continue")', 'button:has-text("Next")',
-            'button:has-text("Log in")', 'button:has-text("Sign in")', 'button:has-text("Inloggen")']
+PASS_SEL = ['input[type="password"]', 'input[name="password"]', 'input[autocomplete="current-password"]', 'input[id*="pass" i]']
+# Primary submit controls only; never the social/SSO buttons (Google, Apple) that also match "Sign in".
+SUBMIT_SEL = ['button[type="submit"]', 'input[type="submit"]', 'button:has-text("Continue")',
+              'button:has-text("Doorgaan")', 'button:has-text("Next")', 'button:has-text("Volgende")']
 
 
 async def _first(page, selectors, timeout=15000):
@@ -35,16 +36,29 @@ async def _seen(page):
     return f"url={page.url} inputs={fields}"
 
 
-async def _submit(page, field):
-    for sel in NEXT_SEL:
+async def _click_submit(page):
+    for sel in SUBMIT_SEL:
         btn = page.locator(sel).first
         try:
-            if await btn.is_visible():
+            if await btn.is_visible() and await btn.is_enabled():
                 await btn.click()
-                return
+                return True
         except Exception:
             continue
-    await field.press("Enter")
+    return False
+
+
+async def _advance(page, field, next_selectors):
+    """Move past a step: Enter first (submits the form, never an SSO button), then the submit button."""
+    try:
+        await field.press("Enter")
+    except Exception:
+        pass
+    found = await _first(page, next_selectors, 6000)
+    if found is None:
+        await _click_submit(page)
+        found = await _first(page, next_selectors, 15000)
+    return found
 
 
 async def _fetch():
@@ -74,12 +88,15 @@ async def _fetch():
             await user_field.fill(user)
             pass_field = await _first(page, PASS_SEL, 2500)
             if pass_field is None:
-                await _submit(page, user_field)
-                pass_field = await _first(page, PASS_SEL, 15000)
+                pass_field = await _advance(page, user_field, PASS_SEL)
             if pass_field is None:
                 raise RuntimeError(f"wachtwoordveld niet gevonden — {await _seen(page)}")
             await pass_field.fill(password)
-            await _submit(page, pass_field)
+            try:
+                await pass_field.press("Enter")
+            except Exception:
+                pass
+            await _click_submit(page)
             for i in range(90):
                 if jwt:
                     break

@@ -1,0 +1,29 @@
+{
+ "skill": "94bc71aa.904ec915",
+ "harness": "1.1",
+ "name": "Top funded",
+ "prompt": "iPhone widget voor propfarm: vooraan het echte Topstep-account dat live traadt (netto, voortgang naar de Combine-doel, buffer tot max loss, status), en daaronder de top 3 funded shadow-accounts met winstdagen, totale winst en payouts. Bij leeg echt account een nette 'nog niet gekoppeld' staat.",
+ "look": {
+  "level": 3,
+  "style": "Podium columns",
+  "idea": "Hoe het echte account ervoor staat, met de top 3 funded eronder",
+  "hero": "de netto winst van het echte account met een balk naar het Combine-doel",
+  "archetype": "color-coded list",
+  "palette": "light: warm mist #E3E2DE, graphite text; dark: warm near-black #1C1B18, mist text; muted green and red",
+  "type": "default, number 34"
+ },
+ "hosts": [
+  "tradebaas.github.io",
+  "raw.githubusercontent.com"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 30
+  }
+ ]
+}
