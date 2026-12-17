@@ -243,10 +243,6 @@ def report(ex, now):
 def publish(summary):
     OUT.mkdir(parents=True, exist_ok=True)
     f = OUT / "summary.json"
-    old = json.loads(f.read_text()) if f.exists() else {}
-    age = datetime.now(timezone.utc) - datetime.fromisoformat(old["generated"]) if old else timedelta.max
-    if {**old, "generated": None} == {**summary, "generated": None} and age < timedelta(hours=1):
-        return
     f.write_text(json.dumps(summary, separators=(",", ":")))
     git = lambda *a: subprocess.run(["git", "-C", str(OUT), "-c", "user.name=propfarm-exec", "-c", "user.email=propfarm-exec@users.noreply.github.com", *a], check=True, capture_output=True, text=True)
     if not (OUT / ".git").exists():
@@ -257,7 +253,10 @@ def publish(summary):
     url = EXECUTOR["remote"]
     acct = EXECUTOR.get("git_account")
     if acct:
-        tok = subprocess.run(["gh", "auth", "token", "-u", acct], capture_output=True, text=True).stdout.strip()
+        try:
+            tok = subprocess.run(["gh", "auth", "token", "-u", acct], capture_output=True, text=True).stdout.strip()
+        except OSError:
+            tok = ""  # gh not on launchd's PATH: fall back to the plain remote
         if tok:
             url = EXECUTOR["remote"].replace("https://", f"https://x-access-token:{tok}@", 1)
     # Plain run, no check: a failure here must not raise an exception that would carry the token into the log.
