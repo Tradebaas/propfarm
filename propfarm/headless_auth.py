@@ -31,9 +31,25 @@ async def _first(page, selectors, timeout=15000):
 
 
 async def _seen(page):
-    fields = await page.eval_on_selector_all(
-        "input", "els => els.map(e => ({name:e.name, type:e.type, id:e.id, ph:e.placeholder}))")
-    return f"url={page.url} inputs={fields}"
+    data = await page.evaluate(
+        "() => ({"
+        "inputs:[...document.querySelectorAll('input')].map(e=>({name:e.name,type:e.type,id:e.id,ph:e.placeholder,val:e.value?('len'+e.value.length):''})),"
+        "buttons:[...document.querySelectorAll('button,input[type=submit],[role=button]')].map(b=>({t:(b.innerText||b.value||'').trim().slice(0,30),type:b.type,dis:!!b.disabled})),"
+        "errs:[...document.querySelectorAll('[role=alert],[class*=error i],[class*=invalid i]')].map(e=>(e.innerText||'').trim().slice(0,90)).filter(Boolean).slice(0,4)"
+        "})")
+    return f"url={page.url} {data}"
+
+
+async def _enter(page, field, value):
+    """Type a value with real keystrokes so React registers it, then blur to trigger validation."""
+    try:
+        await field.click()
+        await field.fill("")
+        await field.type(value, delay=25)
+        await page.keyboard.press("Tab")
+        await asyncio.sleep(0.6)
+    except Exception:
+        await field.fill(value)
 
 
 async def _click_submit(page):
@@ -85,13 +101,13 @@ async def _fetch():
             user_field = await _first(page, USER_SEL, 20000)
             if user_field is None:
                 raise RuntimeError(f"gebruikersnaamveld niet gevonden — {await _seen(page)}")
-            await user_field.fill(user)
+            await _enter(page, user_field, user)
             pass_field = await _first(page, PASS_SEL, 2500)
             if pass_field is None:
                 pass_field = await _advance(page, user_field, PASS_SEL)
             if pass_field is None:
                 raise RuntimeError(f"wachtwoordveld niet gevonden — {await _seen(page)}")
-            await pass_field.fill(password)
+            await _enter(page, pass_field, password)
             try:
                 await pass_field.press("Enter")
             except Exception:
