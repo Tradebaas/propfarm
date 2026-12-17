@@ -286,7 +286,12 @@ def resolve(client, values):
 
 def main():
     import sys
+    from . import headless_auth
     values = settings()
+    if sys.argv[1:] == ["login"]:
+        headless_auth.fetch_jwt(force=True)
+        print("ingelogd, sessie opgeslagen")
+        return
     client = make_client()
     if sys.argv[1:] == ["check"]:
         for a in client.accounts():

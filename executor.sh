@@ -97,6 +97,7 @@ stop() {
 case "${1:-}" in
   install) install ;;
   check) (cd "$REPO" && "$PY" -m propfarm.executor check) ;;
+  login) (cd "$REPO" && "$PY" -m propfarm.executor login) ;;
   start) start ;;
   stop) stop ;;
   logs) tail -f "$HOME_DIR/exec.log" ;;
