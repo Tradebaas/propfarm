@@ -29,23 +29,17 @@ deps() {
 }
 
 setup_env() {
-  mkdir -p "$HOME_DIR"; chmod 700 "$HOME_DIR"
-  local acct=""
-  if [ -f "$ENV_FILE" ]; then
-    acct="$(grep '^TOPSTEPX_ACCOUNT_ID=' "$ENV_FILE" | tail -1 | cut -d= -f2- || true)"
+  mkdir -p "$HOME_DIR"; chmod 700 "$HOME_DIR"; umask 077
+  if ! grep -q '^TOPSTEPX_PASSWORD=' "$ENV_FILE" 2>/dev/null; then
+    echo "TopstepX-login: het e-mailadres en wachtwoord waarmee je inlogt op topstep.com. Alleen lokaal in $ENV_FILE, nooit gedeeld."
+    read -rp "  TopstepX e-mailadres: " user
+    read -rsp "  TopstepX wachtwoord (wordt niet getoond): " pw; echo
+    printf 'TOPSTEPX_USERNAME=%s\nTOPSTEPX_PASSWORD=%s\n' "$user" "$pw" >> "$ENV_FILE"
   fi
-  echo "TopstepX-login: het e-mailadres en wachtwoord waarmee je inlogt op topstep.com. Alleen lokaal in $ENV_FILE, nooit gedeeld."
-  read -rp "  TopstepX e-mailadres: " user
-  read -rsp "  TopstepX wachtwoord (wordt niet getoond): " pw; echo
-  umask 077
-  printf 'TOPSTEPX_USERNAME=%s\nTOPSTEPX_PASSWORD=%s\n' "$user" "$pw" > "$ENV_FILE"
-  chmod 600 "$ENV_FILE"
-  if [ -n "$acct" ]; then
-    echo "TOPSTEPX_ACCOUNT_ID=$acct" >> "$ENV_FILE"
-  else
+  if ! grep -q '^TOPSTEPX_ACCOUNT_ID=' "$ENV_FILE" 2>/dev/null; then
     echo; echo "Inloggen bij TopStep. Je krijgt eenmalig een code in je mail; typ die hieronder."
     (cd "$REPO" && "$PY" -m propfarm.executor login)
-    echo; echo "Je accounts (gebruik NIET het account van de naked-zone-bot):"
+    echo; echo "Je accounts (gebruik het API-id hieronder, NIET het nummer uit de TopStep-site; en niet het naked-zone-bot-account):"
     (cd "$REPO" && "$PY" - <<'PYEOF'
 from propfarm.executor import settings, make_client
 settings()
@@ -53,7 +47,7 @@ for a in make_client().accounts():
     print(f"  id {a['id']}  {a['name']}  saldo {a.get('balance')}")
 PYEOF
     )
-    read -rp "  Account-ID voor de live strategie (prior_break op zilver): " acct
+    read -rp "  API-id voor de live strategie (prior_break op zilver): " acct
     echo "TOPSTEPX_ACCOUNT_ID=$acct" >> "$ENV_FILE"
   fi
   chmod 600 "$ENV_FILE"
