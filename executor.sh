@@ -31,7 +31,9 @@ deps() {
 setup_env() {
   mkdir -p "$HOME_DIR"; chmod 700 "$HOME_DIR"
   local acct=""
-  [ -f "$ENV_FILE" ] && acct="$(grep '^TOPSTEPX_ACCOUNT_ID=' "$ENV_FILE" | tail -1 | cut -d= -f2-)"
+  if [ -f "$ENV_FILE" ]; then
+    acct="$(grep '^TOPSTEPX_ACCOUNT_ID=' "$ENV_FILE" | tail -1 | cut -d= -f2- || true)"
+  fi
   echo "TopstepX-login: het e-mailadres en wachtwoord waarmee je inlogt op topstep.com. Alleen lokaal in $ENV_FILE, nooit gedeeld."
   read -rp "  TopstepX e-mailadres: " user
   read -rsp "  TopstepX wachtwoord (wordt niet getoond): " pw; echo
