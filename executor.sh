@@ -37,20 +37,17 @@ setup_env() {
     umask 077
     printf 'TOPSTEPX_USERNAME=%s\nTOPSTEPX_PASSWORD=%s\n' "$user" "$pw" >> "$ENV_FILE"
   fi
-  if ! grep -q '^ACCOUNT_SIL=' "$ENV_FILE"; then
-    echo; echo "Je Practice-accounts (gebruik NIET het account van de naked-zone-bot):"
-    (cd "$REPO" && "$PY" - <<'EOF'
+  if ! grep -q '^TOPSTEPX_ACCOUNT_ID=' "$ENV_FILE"; then
+    echo; echo "Je accounts (gebruik NIET het account van de naked-zone-bot):"
+    (cd "$REPO" && "$PY" - <<'PYEOF'
 from propfarm.executor import settings, make_client
 settings()
 for a in make_client().accounts():
-    print(f"  {a['name']}  saldo {a.get('balance')}  canTrade {a.get('canTrade')}")
-EOF
+    print(f"  id {a['id']}  {a['name']}  saldo {a.get('balance')}")
+PYEOF
     )
-    echo "Geef per strategie de laatste tekens van de accountnaam (zelfde account voor alle drie mag):"
-    for m in SIL MGC M2K; do
-      read -rp "  account voor $m: " suffix
-      echo "ACCOUNT_$m=$suffix" >> "$ENV_FILE"
-    done
+    read -rp "  Account-ID voor de live strategie (prior_break op zilver): " acct
+    echo "TOPSTEPX_ACCOUNT_ID=$acct" >> "$ENV_FILE"
   fi
   chmod 600 "$ENV_FILE"
 }

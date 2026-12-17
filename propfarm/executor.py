@@ -90,8 +90,14 @@ def evaluate(strategy, a, hist, day, tick):
 def size(market, dist, contract):
     tick, pv = contract["tickSize"], contract["tickValue"] / contract["tickSize"]
     cost = 2 * SLIPPAGE_TICKS * tick * pv + COMMISSION["topstep"][market]
-    cap = FIRMS["topstep"]["eval_max_minis"] * MARKETS[market].get("ratio", 10)
+    cap = EXECUTOR["rules"]["max_minis"] * MARKETS[market].get("ratio", 10)
     return min(int(EXECUTOR["risk"] // (dist * pv + cost)), cap)
+
+
+def day_loss(client, account, start):
+    """Realized P&L today, from the account's fills since the session open."""
+    fills = client.trades(account, start)
+    return sum((t.get("profitAndLoss") or 0) for t in fills) - sum((t.get("fees") or 0) + (t.get("commissions") or 0) for t in fills)
 
 
 class Executor:
@@ -139,7 +145,9 @@ class Executor:
                 log(f"{s['id']} closed ({'session end' if last else 'rule' if rule else 'no stop working'})")
         elif r is not None and not last and day_state["entries"] < r[6]:
             el, es, dist, tr = r[0][t], r[1][t], float(r[4][t]), float(r[5])
-            if (el or es) and dist > contract["tickSize"]:
+            dll = EXECUTOR["rules"].get("dll")
+            blocked = bool(dll) and day_loss(self.client, account, start) <= -(dll - EXECUTOR["risk"])
+            if (el or es) and dist > contract["tickSize"] and not blocked:
                 n = size(market, dist, contract)
                 if n >= 1:
                     sl = max(1, round(dist / contract["tickSize"]))
@@ -172,8 +180,8 @@ class Executor:
             time.sleep(max(5.0, (nxt - datetime.now(timezone.utc)).total_seconds()))
 
 
-def combine(daily):
-    f = FIRMS["topstep"]
+def combine(daily, rules=None):
+    f = rules or FIRMS["topstep"]
     bal = peak = best = 0.0
     for d, pnl in daily:
         bal += pnl
@@ -221,11 +229,12 @@ def report(ex, now):
                 trades.append(row)
         pos = ex.position(account, contract)
         bal = next((x.get("balance") for x in ex.client.accounts() if x["id"] == account), None)
+        rules = EXECUTOR["rules"]
         out["strategies"].append({
             "id": s["id"], "family": s["family"], "market": s["market"], "params": s["params"], "account": f"Practice {chr(65 + sorted(set(ex.accounts.values())).index(account))}",
             "balance": bal, "contract": contract.get("name"), "position": {"dir": 1 if pos["type"] == LONG else -1, "size": pos["size"], "price": pos["averagePrice"]} if pos else None,
             "trades": trades[-40:], "real_net": round(sum(real_daily.values()), 2), "sim_net": round(sum(sim_daily.values()), 2),
-            "combine_real": combine(sorted(real_daily.items())), "combine_sim": combine(sorted(sim_daily.items())),
+            "combine_real": combine(sorted(real_daily.items()), rules), "combine_sim": combine(sorted(sim_daily.items()), rules),
             "error": ex.errors.get(s["id"]),
         })
     return out
@@ -267,15 +276,12 @@ def make_client():
 
 
 def resolve(client, values):
-    names = {a["name"]: a["id"] for a in client.accounts()}
-    out = {}
-    for s in EXECUTOR["strategies"]:
-        suffix = values.get(f"ACCOUNT_{s['market']}", "").strip()
-        match = [i for n, i in names.items() if suffix and n.endswith(suffix)]
-        if len(match) != 1:
-            raise SystemExit(f"ACCOUNT_{s['market']}={suffix!r} matches {len(match)} accounts; available: {sorted(n[-4:] for n in names)}")
-        out[s["id"]] = match[0]
-    return out
+    account = int(values.get("TOPSTEPX_ACCOUNT_ID", "0") or 0)
+    accounts = {a["id"]: a for a in client.accounts()}
+    if account not in accounts:
+        raise SystemExit(f"TOPSTEPX_ACCOUNT_ID={account} niet gevonden; beschikbaar: "
+                         + ", ".join(f"{a['name']} (id {a['id']})" for a in accounts.values()))
+    return {s["id"]: account for s in EXECUTOR["strategies"]}
 
 
 def main():

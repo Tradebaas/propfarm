@@ -47,6 +47,9 @@ class Fake:
     def close(self, account, cid):
         self.pos = None
 
+    def trades(self, account, start):
+        return []
+
 
 def test_frame_pads_unclosed_slots():
     df = bars()

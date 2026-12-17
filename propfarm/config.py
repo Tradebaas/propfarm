@@ -108,11 +108,12 @@ COMPARE = {"top3": "random", "top10": "random", "top10_low": "top10", "top10_hig
 REGIMES = {"trend": (-0.5, 0.5), "ratio": (0.8, 1.25), "gap": (0.25, 1.0), "vix": (0.95, 1.05), "tod": (0.25, 0.75), "min_days": 20}
 
 EXECUTOR = {
-    "risk": 1000.0,
+    "risk": 400.0,
     "remote": "https://github.com/Tradebaas/propfarm.git",
+    # Real Topstep 100K DLL Combine rules. Topstep enforces these itself; here they drive sizing, the
+    # per-day loss stop and the dashboard. Account id stays out of git, in TOPSTEPX_ACCOUNT_ID.
+    "rules": {"target": 6000.0, "mll": 3000.0, "dll": 2000.0, "max_minis": 10, "consistency": 0.5},
     "strategies": [
         {"id": "prior_break:SIL", "family": "prior_break", "market": "SIL", "params": {"stop_k": 0.5, "target_r": 2}},
-        {"id": "orb:MGC", "family": "orb", "market": "MGC", "params": {"minutes": 30, "mode": "breakout", "target_r": 2, "half_stop": 0}},
-        {"id": "supertrend:M2K", "family": "supertrend", "market": "M2K", "params": {"mult": 2}},
     ],
 }
