@@ -64,3 +64,20 @@ Query with DuckDB, for example `select * from 'lab/trades/*.parquet' t join 'lab
 ## Local
 
 `PROPFARM_STORE=<checkout of data branch> python -m propfarm.lab`; tests: `python -m pytest propfarm/tests`.
+
+## Echte uitvoering (Topstep Practice, op een Mac)
+
+`propfarm/executor.py` draait de drie best onderbouwde strategieën (live gehaald én positief in de terugblik:
+prior_break op zilver, opening-range op goud, supertrend op Russell) op echte Topstep Practice-accounts, met
+dezelfde signaalcode als het lab. Het hergebruikt de BYOS headless-login (`propfarm/headless_auth.py`, zelfde
+TopstepX-gebruikersnaam/wachtwoord), dus geen officiële API-key. REST-only, geen realtime hub, elk op een eigen
+Practice-account, zodat de naked-zone-bot niet wordt geraakt. Orders komen alleen van de Mac zelf (Topstep-regel).
+
+- Activeren: `./executor.sh install` (venv + Playwright-chromium, vraagt login en de drie account-suffixes, zet een
+  launchd-dienst). Stoppen: `./executor.sh stop` (zet `~/.propfarm/STOP`; open posities gaan binnen 5 min dicht).
+- Elke 5 minuten plaatst/sluit het market-orders met bracket (stop, optioneel target) exact waar het lab dat zou doen,
+  en publiceert het `~/.propfarm/exec/summary.json` naar de `exec`-branch: per trade de echte fill naast de simulatie,
+  plus de Combine-stand onder Topstep-regels. Het dashboard toont dit op de **Echt**-tab.
+- Vereist: elk Practice-account op **Auto OCO Brackets** (TopstepX > Settings > Risk Settings), anders weigert de API
+  de bracket (errorCode 2). Niet het account van de naked-zone-bot gebruiken.
+

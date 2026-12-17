@@ -106,3 +106,13 @@ COMPARE = {"top3": "random", "top10": "random", "top10_low": "top10", "top10_hig
            "top10_topstep": "top10", "top10_stop1": "top10"}
 
 REGIMES = {"trend": (-0.5, 0.5), "ratio": (0.8, 1.25), "gap": (0.25, 1.0), "vix": (0.95, 1.05), "tod": (0.25, 0.75), "min_days": 20}
+
+EXECUTOR = {
+    "risk": 1000.0,
+    "remote": "https://github.com/Tradebaas/propfarm.git",
+    "strategies": [
+        {"id": "prior_break:SIL", "family": "prior_break", "market": "SIL", "params": {"stop_k": 0.5, "target_r": 2}},
+        {"id": "orb:MGC", "family": "orb", "market": "MGC", "params": {"minutes": 30, "mode": "breakout", "target_r": 2, "half_stop": 0}},
+        {"id": "supertrend:M2K", "family": "supertrend", "market": "M2K", "params": {"mult": 2}},
+    ],
+}

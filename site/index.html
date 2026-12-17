@@ -200,6 +200,20 @@ h2{font-size:17px;font-weight:700;margin:0 0 4px;letter-spacing:-.02em}
 <div class="card"><h2>Evolutie</h2><p class="sub" id="l-evo" style="margin:0"></p></div>
 </section>
 
+<!-- ECHT -->
+<section class="view" id="v-real">
+<style>
+.rs{display:grid;gap:10px}
+.rs .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.vs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0}
+.vs div{background:var(--card2);border-radius:14px;padding:10px}.vs span{display:block;font-size:12px;color:var(--mute)}.vs b{font-size:18px}
+.tr{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;gap:4px 10px;padding:9px 0;border-top:1px solid var(--line);font-size:13px;align-items:center}
+.tr:first-of-type{border-top:0}
+</style>
+<div class="card"><h2>Echte Practice-accounts</h2><p class="sub" id="r-sub">Laden…</p><div class="vs"><div><span>Echt netto</span><b class="num" id="r-real">–</b></div><div><span>Simulatie</span><b class="num" id="r-sim">–</b></div><div><span>Verschil</span><b class="num" id="r-diff">–</b></div></div><p class="sub" id="r-note" style="margin:10px 0 0"></p></div>
+<div id="r-list" class="rs"></div>
+</section>
+
 <!-- LOG -->
 <section class="view" id="v-log">
 <style>
@@ -223,7 +237,7 @@ details{font-size:13.5px;color:var(--mute)}summary{cursor:pointer;color:var(--in
 
 <style>
 .tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:20;display:flex;gap:4px;padding:6px;border-radius:22px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:0 8px 30px rgba(0,0,0,.18)}
-.tabs button{border:0;background:none;display:grid;justify-items:center;gap:1px;padding:7px 8px;border-radius:16px;font-size:11px;font-weight:600;color:var(--mute);min-width:62px}
+.tabs button{border:0;background:none;display:grid;justify-items:center;gap:1px;padding:7px 4px;border-radius:16px;font-size:10.5px;font-weight:600;color:var(--mute);min-width:54px}
 .tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 </style>
@@ -232,6 +246,7 @@ details{font-size:13.5px;color:var(--mute)}summary{cursor:pointer;color:var(--in
   <button role="tab" data-v="acc" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18"/></svg>Accounts</button>
   <button role="tab" data-v="learn" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Leerlus</button>
   <button role="tab" data-v="lab" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>Lab</button>
+  <button role="tab" data-v="real" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Echt</button>
   <button role="tab" data-v="log" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Log</button>
 </nav>
 
@@ -390,10 +405,32 @@ function renderLab(){
   const ev=L.evolution||[],last=ev[ev.length-1],ru=L.rules;
   $('#l-evo').textContent=`Elke week stopt de lus strategieën die na ${ru.usd_retire_resolved} of meer afgeronde accounts nog nooit een evaluatie haalden terwijl andere dat wel doen, of die na minstens ${ru.prove_days} live dagen en ${ru.prove_trades} trades aantoonbaar verliezen, hooguit ${Math.round(ru.max_turnover*100)}% per keer. Daarvoor komen nieuwe in de plaats: varianten van strategieën die accounts halen en uitbetalen en compleet nieuwe, die duidelijk anders moeten handelen dan wat er al draait. ${last?`Laatste ronde (${last.week.slice(5)}): ${last.retired} gestopt, ${last.born} nieuw.`:'Er is nog geen ronde geweest.'} Tot nu toe gestopt: ${L.retired}.`;
 }
+const EXEC_URL='https://raw.githubusercontent.com/Tradebaas/propfarm/exec/summary.json';
+const STAT={active:'loopt',passed:'zou gehaald zijn',failed:'zou opgeblazen zijn'};
+function renderReal(){
+  const X=D.exec;
+  if(!X){$('#r-sub').textContent='Nog niet gekoppeld. Zodra de uitvoerder op je MacBook draait, zie je hier de drie strategieën op je Practice-accounts, met per trade de echte fill naast wat de simulatie deed.';$('#r-list').innerHTML='';$('#r-note').textContent='';return}
+  const S=X.strategies||[],real=S.reduce((a,s)=>a+s.real_net,0),sim=S.reduce((a,s)=>a+s.sim_net,0),n=S.reduce((a,s)=>a+s.trades.filter(t=>t.real).length,0);
+  const stale=Date.now()-new Date(X.generated)>75*60000;
+  $('#r-sub').textContent=`${X.stopped?'Gestopt (STOP staat aan). ':''}Uitvoerder op je MacBook, ${stale?'niet meer gezien sinds ':'laatst gezien '}${ago(X.generated)}. ${n} echte trades.`;
+  $('#r-real').textContent=usd(real,1);$('#r-real').className='num '+cls(real);
+  $('#r-sim').textContent=usd(sim,1);$('#r-sim').className='num '+cls(sim);
+  $('#r-diff').textContent=usd(real-sim,1);$('#r-diff').className='num '+cls(real-sim);
+  const slips=S.flatMap(s=>s.trades.filter(t=>t.real).map(t=>t.real.slip_in));
+  $('#r-note').textContent=slips.length?`Instap gemiddeld ${f1(slips.reduce((a,b)=>a+b,0)/slips.length)} ticks ${slips.reduce((a,b)=>a+b,0)>=0?'slechter':'beter'} dan de slotkoers van de signaalbar waar de simulatie op rekent. Verschil in netto = wat de simulatie te rooskleurig of te somber is.`:'Verschil in netto laat zien hoeveel de simulatie afwijkt van echte fills, slippage en kosten.';
+  $('#r-list').innerHTML=S.map(s=>{const c=s.combine_real,lo=c.floor??-2000,hi=c.target??3000,pos=Math.max(0,Math.min(100,(c.balance-lo)/(hi-lo)*100)),z=Math.max(0,Math.min(100,(0-lo)/(hi-lo)*100));
+    return `<article class="acc"><div class="hd"><div><div class="id">${esc(FAM[s.family]||s.family)} <span class="mute" style="font-weight:500">· ${esc(MK2[s.market]||s.market)}</span></div><div class="meta">${esc(s.account)} · ${esc(s.contract||'')}${s.balance!=null?' · saldo '+usd(s.balance):''}</div></div><div class="bal num ${cls(s.real_net)}">${usd(s.real_net,1)}</div></div>
+    ${s.position?`<div class="meta"><b style="color:var(--acc)">In positie:</b> ${s.position.dir>0?'long':'short'} ${s.position.size} @ ${esc(s.position.price)}</div>`:''}
+    ${s.error?`<div class="meta dn">Fout: ${esc(s.error)}</div>`:''}
+    <div class="rail"><span class="z" style="left:${z}%"></span><span class="m" style="left:${pos}%"></span></div>
+    <div class="ends"><span>max loss <b class="num">${usd(lo,1)}</b></span><span>Combine-regels: ${esc(STAT[c.status]||c.status)}</span><span>doel <b class="num">${usd(hi,1)}</b></span></div>
+    <div class="facts"><div><b class="num ${cls(s.real_net)}">${usd(s.real_net,1)}</b>echt</div><div><b class="num ${cls(s.sim_net)}">${usd(s.sim_net,1)}</b>simulatie</div><div><b class="num">${s.trades.length}</b>signalen</div><div><b class="num">${esc(STAT[s.combine_sim.status]||s.combine_sim.status)}</b>sim-Combine</div></div>
+    <div>${s.trades.slice().reverse().slice(0,10).map(t=>`<div class="tr"><span class="mute num">${esc(dd(t.day))}</span><span>${t.dir>0?'long':'short'} ${t.size}× · sim ${t.sim?esc(t.sim.entry.toFixed(2))+' → '+esc(t.sim.exit.toFixed(2)):'–'}${t.real?` · echt ${esc(t.real.entry.toFixed(2))} → ${esc(t.real.exit.toFixed(2))} · ${f1(t.real.slip_in)} ticks slip`:' · nog geen echte fill'}</span><span class="num" style="text-align:right"><b class="${cls(t.real?.net)}">${t.real?usd(t.real.net,1):'–'}</b><div class="mute ${cls(t.sim?.net)}" style="font-size:11px">${t.sim?'sim '+usd(t.sim.net,1):''}</div></span></div>`).join('')||'<div class="empty">Nog geen signaal. Deze strategie handelt alleen tijdens zijn eigen sessie.</div>'}</div></article>`}).join('');
+}
 async function load(){
   const get=async n=>{try{const r=await fetch(n+'?t='+Date.now(),{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}};
-  const [l,r,lb]=await Promise.all([get('summary.json'),get('replay.json'),get('lab.json')]);
-  if(l)D.live=l;if(r)D.replay=r;if(lb)D.lab=lb;render();renderLab();
+  const [l,r,lb,x]=await Promise.all([get('summary.json'),get('replay.json'),get('lab.json'),get(EXEC_URL)]);
+  if(l)D.live=l;if(r)D.replay=r;if(lb)D.lab=lb;if(x)D.exec=x;render();renderLab();renderReal();
 }
 $$('.tabs button').forEach(b=>b.addEventListener('click',()=>{$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));scrollTo(0,0);if(b.dataset.v==='home')drawCash()}));
 $$('#mode button').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.m;render()}));
