@@ -30,14 +30,16 @@ deps() {
 
 setup_env() {
   mkdir -p "$HOME_DIR"; chmod 700 "$HOME_DIR"
-  if ! grep -q '^TOPSTEPX_PASSWORD=' "$ENV_FILE" 2>/dev/null; then
-    echo "TopstepX-login (dezelfde als BYOS). Wordt alleen lokaal in $ENV_FILE gezet, nooit gedeeld."
-    read -rp "  TopstepX gebruikersnaam (niet je e-mail): " user
-    read -rsp "  TopstepX wachtwoord (wordt niet getoond): " pw; echo
-    umask 077
-    printf 'TOPSTEPX_USERNAME=%s\nTOPSTEPX_PASSWORD=%s\n' "$user" "$pw" >> "$ENV_FILE"
-  fi
-  if ! grep -q '^TOPSTEPX_ACCOUNT_ID=' "$ENV_FILE"; then
+  local acct=""
+  [ -f "$ENV_FILE" ] && acct="$(grep '^TOPSTEPX_ACCOUNT_ID=' "$ENV_FILE" | tail -1 | cut -d= -f2-)"
+  echo "TopstepX-login: het e-mailadres en wachtwoord waarmee je inlogt op topstep.com. Alleen lokaal in $ENV_FILE, nooit gedeeld."
+  read -rp "  TopstepX e-mailadres: " user
+  read -rsp "  TopstepX wachtwoord (wordt niet getoond): " pw; echo
+  umask 077
+  printf 'TOPSTEPX_USERNAME=%s\nTOPSTEPX_PASSWORD=%s\n' "$user" "$pw" > "$ENV_FILE"
+  if [ -n "$acct" ]; then
+    echo "TOPSTEPX_ACCOUNT_ID=$acct" >> "$ENV_FILE"
+  else
     echo; echo "Je accounts (gebruik NIET het account van de naked-zone-bot):"
     (cd "$REPO" && "$PY" - <<'PYEOF'
 from propfarm.executor import settings, make_client
