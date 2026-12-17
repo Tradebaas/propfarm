@@ -432,7 +432,7 @@ const STAT={active:'loopt',passed:'zou gehaald zijn',failed:'zou opgeblazen zijn
 function renderReal(){
   const X=D.exec;
   const banner=$('#r-banner');
-  if(!X){$('#r-sub').textContent='Nog niet gekoppeld. Zodra de uitvoerder op je Mac draait, zie je hier het echte account met per trade de echte fill naast wat de simulatie deed.';$('#r-list').innerHTML='';$('#r-note').textContent='';if(banner)banner.style.display='none';return}
+  if(!X||!(X.strategies&&X.strategies.length)){$('#r-sub').textContent='Nog niet gekoppeld. Zodra de uitvoerder op je Mac draait, zie je hier het echte account met per trade de echte fill naast wat de simulatie deed.';$('#r-list').innerHTML='';$('#r-note').textContent='';if(banner)banner.style.display='none';return}
   const S=X.strategies||[],real=S.reduce((a,s)=>a+s.real_net,0),sim=S.reduce((a,s)=>a+s.sim_net,0),n=S.reduce((a,s)=>a+s.trades.filter(t=>t.real).length,0);
   const stale=Date.now()-new Date(X.generated)>75*60000;
   $('#r-sub').textContent=`${X.stopped?'Gestopt (STOP staat aan). ':''}Uitvoerder op je MacBook, ${stale?'niet meer gezien sinds ':'laatst gezien '}${ago(X.generated)}. ${n} echte trades.`;
