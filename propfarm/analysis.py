@@ -213,6 +213,9 @@ def summarize(board, t, cells, accounts, backtest, payouts, current, state, now,
     stat = ["n", "days", "mean", "total", "win", "sharpe", "dd", "ratio"]
     a = active[~active["knocked_out"]]
     a = a.fillna({c: 0 for c in a.columns if "prop_" in c})
+    dser = t[t["fwd"]].groupby(["sid", "day"])["r"].agg(s="sum", n="size").reset_index().sort_values("day")
+    daily = {sid: [[d, round(float(sm), 3), int(nn)] for d, sm, nn in g[["day", "s", "n"]].values][-40:]
+             for sid, g in dser.groupby("sid")}
 
     def top(by, need=None):
         rows = []
@@ -221,7 +224,8 @@ def summarize(board, t, cells, accounts, backtest, payouts, current, state, now,
                          "live": {k: r[f"fwd_{k}"] for k in stat + ["freq", "pf"]}, "backtest": {k: r[f"bt_{k}"] for k in stat},
                          "prop": {k[5:]: v for k, v in r.items() if k.startswith("prop_")},
                          "btprop": {k[7:]: v for k, v in r.items() if k.startswith("btprop_")},
-                         "usd": {k[4:]: v for k, v in r.items() if k.startswith("usd_")}})
+                         "usd": {k[4:]: v for k, v in r.items() if k.startswith("usd_")},
+                         "daily": daily.get(r["sid"], [])})
         return rows
     leaders = top(["rank"])
     funded = top(["prop_passed", "prop_pnl_total"], "prop_passed")

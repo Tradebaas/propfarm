@@ -76,6 +76,7 @@ h2{font-size:17px;font-weight:700;margin:0 0 4px;letter-spacing:-.02em}
   <div class="tile"><span>Kosten</span><b class="num" id="t-fee"></b><small id="t-bud"></small></div>
   <div class="tile"><span>Funded</span><b class="num" id="t-fund"></b><small>van 25 plekken</small></div>
 </div>
+<button id="home-top3" onclick="document.querySelector('.tabs button[data-v=&quot;lab&quot;]').click()" style="display:none;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:18px;padding:14px 16px;color:inherit"></button>
 
 <style>
 .firm{padding:14px 0;border-top:1px solid var(--line)}.firm:first-of-type{border-top:0;padding-top:4px}
@@ -123,6 +124,13 @@ h2{font-size:17px;font-weight:700;margin:0 0 4px;letter-spacing:-.02em}
 .dots{display:flex;gap:5px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--card2);border:1px solid var(--line)}.dots i.on{background:var(--up);border-color:var(--up)}
 .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:11.5px;color:var(--mute)}.facts b{display:block;font-size:14px;color:var(--ink)}
 .mini{height:34px}.mini svg{width:100%;height:100%}
+details.pd{margin-top:2px}
+details.pd>summary{cursor:pointer;font-size:12.5px;color:var(--mute);list-style:none;padding:5px 0;user-select:none}
+details.pd>summary::-webkit-details-marker{display:none}
+details.pd>summary::before{content:"\203A";display:inline-block;width:1em;color:var(--mute);transition:transform .2s}
+details.pd[open]>summary::before{transform:rotate(90deg)}
+details.pd .pdl{border-top:1px solid var(--line);margin-top:2px}
+details.pd .pdl .tr:first-child{border-top:none}
 </style>
 <div class="seg" id="accfilter"><button data-f="active" aria-pressed="true">Actief</button><button data-f="funded" aria-pressed="false">Funded</button><button data-f="done" aria-pressed="false">Afgerond</button><button data-f="all" aria-pressed="false">Alles</button></div>
 <div id="accounts" style="display:grid;gap:12px"></div>
@@ -244,7 +252,7 @@ details{font-size:13.5px;color:var(--mute)}summary{cursor:pointer;color:var(--in
 </style>
 <nav class="tabs" role="tablist">
   <button role="tab" data-v="home" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg>Overzicht</button>
-  <button role="tab" data-v="acc" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18"/></svg>Accounts</button>
+  <button role="tab" data-v="acc" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18"/></svg>Propfarm</button>
   <button role="tab" data-v="learn" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Leerlus</button>
   <button role="tab" data-v="lab" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>Lab</button>
   <button role="tab" data-v="real" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Echt</button>
@@ -319,11 +327,13 @@ function render(){
     const ev=a.phase==='eval',lo=a.floor,hi=ev?a.target:Math.max(a.floor+2000,a.balance+500),pos=Math.max(0,Math.min(100,(a.balance-lo)/(hi-lo)*100)),z=Math.max(0,Math.min(100,(0-lo)/(hi-lo)*100));
     const chip=a.status==='failed'?'<span class="chip x">opgeblazen</span>':a.status==='expired'?'<span class="chip x">verlopen</span>':a.status==='graduated'?'<span class="chip g">6× uitbetaald</span>':a.status==='pending'?'<span class="chip g">gehaald</span>':ev?'<span class="chip">evaluatie</span>':'<span class="chip f">funded</span>';
     const hist=(a.history||[]).map(h=>h[1]);
+    const drows=(a.history||[]).map((h,i,arr)=>i?[h[0],Math.round((h[1]-arr[i-1][1])*100)/100]:null).filter(r=>r&&r[1]);
     return `<article class="acc"><div class="hd"><div><div class="id">${esc(a.id)}${chip}</div><div class="meta">${esc(FIRM[a.firm])} · ${esc(MKT[a.market]||a.market)} · ${esc(KIND[a.kind]||a.strategy)}${a.in_trade?' · <b style="color:var(--acc)">in positie</b>':''}</div></div><div class="bal num ${cls(a.balance)}">${usd(a.balance,1)}</div></div>
     <div class="rail"><span class="z" style="left:${z}%"></span><span class="m" style="left:${pos}%"></span></div>
     <div class="ends"><span>max loss <b class="num">${usd(a.floor,1)}</b></span>${ev?`<span>doel <b class="num">${usd(a.target,1)}</b></span>`:`<span class="dots" title="winstdagen richting uitbetaling">${Array.from({length:a.need_days},(_,i)=>`<i class="${i<a.win_days?'on':''}"></i>`).join('')}</span>`}</div>
     ${hist.length>1?`<div class="mini">${spark(hist,300,34).replace('style="width:300px;height:34px"','preserveAspectRatio="none" style="width:100%;height:34px"')}</div>`:''}
     <div class="facts"><div><b class="num">${a.trades}</b>trades in ${a.days} d</div><div><b class="num">${usd(a.trade_costs)}</b>handelskosten</div><div><b class="num">${usd(a.cost)}</b>accountkosten</div><div><b class="num ${a.paid?'up':''}">${usd(a.paid)}</b>uitbetaald</div></div>
+    ${pdDetails(drows,v=>usd(v,1))}
     ${a.reason?`<div class="meta">${esc(a.reason)}${a.closed_on?' · '+esc(dd(a.closed_on)):''}</div>`:''}</article>`}).join('')||'<div class="card empty">Geen accounts in deze selectie. Nieuwe evaluaties worden gekocht bij de start van een handelsdag.</div>';
 
   const markets=['MES','MNQ','MCL','MGC','ZN'],kinds=['noise_area','close_momentum'],by=Object.fromEntries(s.streams.map(x=>[x.stream,x]));
@@ -350,8 +360,19 @@ const BK={down:'neer',flat:'vlak',up:'op',low:'laag',normal:'normaal',high:'hoog
 const PROF={low:'Laag',mid:'Midden',high:'Hoog'};
 const nl=x=>(+x||0).toLocaleString('nl-NL');
 const f1=x=>(+x||0).toFixed(1).replace('.',',');
+function pdDetails(rows,fmt){
+  rows=(rows||[]).filter(r=>r&&r[1]!=null);
+  if(!rows.length)return '';
+  const w=rows.filter(r=>r[1]>0).length,l=rows.filter(r=>r[1]<0).length;
+  const body=rows.slice().sort((a,b)=>a[0]<b[0]?1:-1).slice(0,40).map(r=>`<div class="tr"><span class="mute num">${esc(dd(r[0]))}</span><span>${r[2]!=null?r[2]+(r[2]===1?' trade':' trades'):''}</span><span class="num ${cls(r[1])}" style="text-align:right;font-weight:700">${fmt(r[1])}</span></div>`).join('');
+  return `<details class="pd"><summary><b class="up">${w}</b> winstdag${w===1?'':'en'} \u00b7 <b class="dn">${l}</b> verliesdag${l===1?'':'en'}</summary><div class="pdl">${body}</div></details>`;
+}
 function renderLab(){
   const L=D.lab;if(!L)return;
+  const tb=$('#home-top3');
+  if(tb){const top=(L.top_funded&&L.top_funded.length?L.top_funded:L.leaders||[]).slice(0,3);
+    tb.style.display=top.length?'':'none';
+    tb.innerHTML=`<div style="font-size:12px;color:var(--mute);margin-bottom:8px">Top 3 uit het lab · meeste funded</div>`+top.map((x,i)=>{const l=x.live||{},pr=x.prop||{};return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0"><div style="min-width:0"><b>${i+1}.</b> ${esc(FAM[x.family]||x.family)} <span class="mute" style="font-weight:500">· ${esc(MK2[x.market]||x.market)}</span><div class="mute" style="font-size:11.5px">${pr.passed||0}/${pr.attempts||0} gehaald${pr.funded_now?' · '+pr.funded_now+' funded':''}</div></div><div class="num ${cls(l.mean)}" style="font-weight:700;text-align:right">${l.n?fR(l.mean):'–'}<div class="mute" style="font-size:10px;font-family:Inter;font-weight:500">per trade</div></div></div>`}).join('');}
     $('#l-n').textContent=nl(L.strategies);$('#l-n2').textContent=`${L.families} soorten · ${L.markets.length} markten`;
   $('#l-acc').textContent=nl(L.accounts);
   const E=L.economics||{},all=Object.values(E).flatMap(f=>Object.values(f)),sum=k=>all.reduce((a,x)=>a+(x[k]||0),0);
@@ -394,7 +415,7 @@ function renderLab(){
   $('#lb').innerHTML=(L[lbK]||[]).map((x,i)=>{const l=x.live,b=x.backtest,pr=x.prop,bp=x.btprop,u=x.usd||{},on=l.n>0,ue=u.ev!=null,uk=u.p_pass!=null;return `<div class="lb"><span class="rk num">${i+1}</span><div><div class="nm">${esc(FAM[x.family]||x.family)} <span class="mute" style="font-weight:500">· ${esc(MK2[x.market]||x.market)}</span></div><div class="meta">${esc(CAT[x.category]||x.category)}${x.promoted?' · <b style="color:var(--acc)">bewezen</b>':''}${x.origin!=='genesis'?' · nieuw':''}${uk&&!u.ranked?' · nog in test':''}</div><div class="meta" style="font-size:11.5px">${esc(ps(x.params))}</div></div><div class="num ${ue?cls(u.ev):'mute'}" style="font-weight:700;text-align:right">${ue?usd(u.ev,1):u.p_pass!=null?Math.round(u.p_pass*100)+'%':'–'}<div class="mute" style="font-size:11px;font-weight:500;font-family:Inter">${ue?'verwacht per account':u.p_pass!=null?'slaagkans':''}</div></div>
   <div class="kv">${uk?`<div style="grid-column:1/-1;font-weight:600">In dollars · beste plek ${esc(FIRM[u.firm]||'')} ${esc((PROF[u.profile]||'').toLowerCase())}</div><div><b class="num">${Math.round(u.p_pass*100)}%</b>slaagkans</div><div><b class="num">${u.value!=null?usd(u.value):'?'}</b>per funded</div><div><b class="num">${usd(u.cost)}</b>kosten</div><div><b class="num">${nl(u.resolved||0)}/${nl(u.attempts||0)}</b>afgerond</div>`:''}${on?`<div style="grid-column:1/-1;font-weight:600">Live · ${l.days} ${l.days===1?'handelsdag':'handelsdagen'}</div><div><b class="num">${l.n}</b>trades</div><div><b class="num">${Math.round(l.win*100)}%</b>winrate</div><div><b class="num ${cls(l.total)}">${fR(l.total)}</b>totaal</div><div><b class="num dn">${f1(l.dd)}R</b>drawdown</div><div><b class="num">${l.dd<0?f1(l.ratio):'–'}</b>winst/dd</div><div><b class="num">${l.days>=5?f1(l.sharpe):'–'}</b>Sharpe</div><div><b class="num">${f1(l.freq)}</b>trades/dag</div><div><b class="num">${l.pf?f1(l.pf):'–'}</b>profit factor</div>
   <div style="grid-column:1/-1;margin-top:6px;font-weight:600">Live in ${pr.attempts} schaduwaccounts</div><div><b class="num ${cls(pr.pnl_total)}">${usd(pr.pnl_total,1)}</b>resultaat</div><div><b class="num">${pr.passed}/${pr.attempts}</b>gehaald</div><div><b class="num">${pr.funded_now}</b>funded nu</div><div><b class="num">${pr.blown}</b>opgeblazen</div><div><b class="num ${pr.paid?'up':''}">${usd(pr.paid)}</b>uitbetaald</div><div><b class="num">${usd(pr.fees)}</b>accountfees</div><div><b class="num">${usd(pr.stake_trade)}</b>inleg/trade</div><div><b class="num ${cls(pr.pnl_trade)}">${usd(pr.pnl_trade,1)}</b>winst/trade</div>`:'<div style="grid-column:1/-1">Nog geen live trade, dus nog geen schaduwaccounts.</div>'}
-  <div style="grid-column:1/-1;margin-top:6px">Terugblik ${b.days} dagen, niet live: <span class="num ${cls(b.mean)}">${fR(b.mean)}</span> per trade · ${b.n} trades · winst/drawdown ${b.dd<0?f1(b.ratio):'–'} · ${bp.passed||0} gehaald · netto <span class="num">${usd(bp.net||0,1)}</span></div></div></div>`}).join('')||`<div class="empty">${lbK==='top_paid'?'Nog geen enkele strategie heeft live een payout gekregen. Dat kan op zijn vroegst na vijf winstdagen op een funded account.':'Nog geen strategie heeft live een evaluatie gehaald.'}</div>`;
+  <div style="grid-column:1/-1;margin-top:6px">Terugblik ${b.days} dagen, niet live: <span class="num ${cls(b.mean)}">${fR(b.mean)}</span> per trade · ${b.n} trades · winst/drawdown ${b.dd<0?f1(b.ratio):'–'} · ${bp.passed||0} gehaald · netto <span class="num">${usd(bp.net||0,1)}</span></div><div style="grid-column:1/-1">${pdDetails((x.daily||[]).map(d=>[d[0],d[1],d[2]]),fR)}</div></div></div>`}).join('')||`<div class="empty">${lbK==='top_paid'?'Nog geen enkele strategie heeft live een payout gekregen. Dat kan op zijn vroegst na vijf winstdagen op een funded account.':'Nog geen strategie heeft live een evaluatie gehaald.'}</div>`;
   const cats=Object.entries(L.categories).sort((a,b)=>b[1].mean-a[1].mean),mx=Math.max(.05,...cats.map(([,c])=>Math.abs(c.mean)));
   $('#l-cost').textContent=`Gemiddelde R per trade na kosten. Vóór kosten ${fR(L.gross_mean)}; kosten vreten gemiddeld ${fR(L.cost_mean).replace('+','')} per trade.`;
   $('#l-cat').innerHTML=cats.map(([k,c])=>`<div class="wk" style="grid-template-columns:9.5em minmax(0,1fr) 4.6em"><span>${esc(CAT[k]||k)}<div class="mute" style="font-size:11px">${c.strategies} strategieën</div></span><div><div class="b" style="width:${Math.max(3,Math.abs(c.mean)/mx*100)}%;background:${c.mean>=0?'var(--up)':'var(--dn)'}"></div></div><span class="num ${cls(c.mean)}" style="text-align:right;font-weight:700">${fR(c.mean)}</span></div>`).join('');
@@ -424,13 +445,15 @@ function renderReal(){
   const slips=S.flatMap(s=>s.trades.filter(t=>t.real).map(t=>t.real.slip_in));
   $('#r-note').textContent=slips.length?`Instap gemiddeld ${f1(slips.reduce((a,b)=>a+b,0)/slips.length)} ticks ${slips.reduce((a,b)=>a+b,0)>=0?'slechter':'beter'} dan de slotkoers van de signaalbar waar de simulatie op rekent. Verschil in netto = wat de simulatie te rooskleurig of te somber is.`:'Verschil in netto laat zien hoeveel de simulatie afwijkt van echte fills, slippage en kosten.';
   $('#r-list').innerHTML=S.map(s=>{const c=s.combine_real,lo=c.floor??-2000,hi=c.target??3000,pos=Math.max(0,Math.min(100,(c.balance-lo)/(hi-lo)*100)),z=Math.max(0,Math.min(100,(0-lo)/(hi-lo)*100));
+    const dm={};s.trades.forEach(t=>{if(t.real){const d=dm[t.day]=dm[t.day]||[0,0];d[0]+=t.real.net;d[1]++;}});
+    const drows=Object.entries(dm).map(([d,v])=>[d,Math.round(v[0]*100)/100,v[1]]);
     return `<article class="acc"><div class="hd"><div><div class="id">${esc(FAM[s.family]||s.family)} <span class="mute" style="font-weight:500">· ${esc(MK2[s.market]||s.market)}</span></div><div class="meta">${esc(s.account)} · ${esc(s.contract||'')}${s.balance!=null?' · saldo '+usd(s.balance):''}</div></div><div class="bal num ${cls(s.real_net)}">${usd(s.real_net,1)}</div></div>
     ${s.position?`<div class="meta"><b style="color:var(--acc)">In positie:</b> ${s.position.dir>0?'long':'short'} ${s.position.size} @ ${esc(s.position.price)}</div>`:''}
     ${s.error?`<div class="meta dn">Fout: ${esc(s.error)}</div>`:''}
     <div class="rail"><span class="z" style="left:${z}%"></span><span class="m" style="left:${pos}%"></span></div>
     <div class="ends"><span>max loss <b class="num">${usd(lo,1)}</b></span><span>Combine-regels: ${esc(STAT[c.status]||c.status)}</span><span>doel <b class="num">${usd(hi,1)}</b></span></div>
     <div class="facts"><div><b class="num ${cls(s.real_net)}">${usd(s.real_net,1)}</b>echt</div><div><b class="num ${cls(s.sim_net)}">${usd(s.sim_net,1)}</b>simulatie</div><div><b class="num">${s.trades.length}</b>signalen</div><div><b class="num">${esc(STAT[s.combine_sim.status]||s.combine_sim.status)}</b>sim-Combine</div></div>
-    <div>${s.trades.slice().reverse().slice(0,10).map(t=>`<div class="tr"><span class="mute num">${esc(dd(t.day))}</span><span>${t.dir>0?'long':'short'} ${t.size}× · sim ${t.sim?esc(t.sim.entry.toFixed(2))+' → '+esc(t.sim.exit.toFixed(2)):'–'}${t.real?` · echt ${esc(t.real.entry.toFixed(2))} → ${esc(t.real.exit.toFixed(2))} · ${f1(t.real.slip_in)} ticks slip`:' · nog geen echte fill'}</span><span class="num" style="text-align:right"><b class="${cls(t.real?.net)}">${t.real?usd(t.real.net,1):'–'}</b><div class="mute ${cls(t.sim?.net)}" style="font-size:11px">${t.sim?'sim '+usd(t.sim.net,1):''}</div></span></div>`).join('')||'<div class="empty">Nog geen signaal. Deze strategie handelt alleen tijdens zijn eigen sessie.</div>'}</div></article>`}).join('');
+    <div>${s.trades.slice().reverse().slice(0,10).map(t=>`<div class="tr"><span class="mute num">${esc(dd(t.day))}</span><span>${t.dir>0?'long':'short'} ${t.size}× · sim ${t.sim?esc(t.sim.entry.toFixed(2))+' → '+esc(t.sim.exit.toFixed(2)):'–'}${t.real?` · echt ${esc(t.real.entry.toFixed(2))} → ${esc(t.real.exit.toFixed(2))} · ${f1(t.real.slip_in)} ticks slip`:' · nog geen echte fill'}</span><span class="num" style="text-align:right"><b class="${cls(t.real?.net)}">${t.real?usd(t.real.net,1):'–'}</b><div class="mute ${cls(t.sim?.net)}" style="font-size:11px">${t.sim?'sim '+usd(t.sim.net,1):''}</div></span></div>`).join('')||'<div class="empty">Nog geen signaal. Deze strategie handelt alleen tijdens zijn eigen sessie.</div>'}</div>${pdDetails(drows,v=>usd(v,1))}</article>`}).join('');
 }
 async function load(){
   const get=async n=>{try{const r=await fetch(n+'?t='+Date.now(),{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}};
