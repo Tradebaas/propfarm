@@ -445,8 +445,9 @@ function renderReal(){
   const slips=S.flatMap(s=>s.trades.filter(t=>t.real).map(t=>t.real.slip_in));
   $('#r-note').textContent=slips.length?`Instap gemiddeld ${f1(slips.reduce((a,b)=>a+b,0)/slips.length)} ticks ${slips.reduce((a,b)=>a+b,0)>=0?'slechter':'beter'} dan de slotkoers van de signaalbar waar de simulatie op rekent. Verschil in netto = wat de simulatie te rooskleurig of te somber is.`:'Verschil in netto laat zien hoeveel de simulatie afwijkt van echte fills, slippage en kosten.';
   $('#r-list').innerHTML=S.map(s=>{const c=s.combine_real,lo=c.floor??-2000,hi=c.target??3000,pos=Math.max(0,Math.min(100,(c.balance-lo)/(hi-lo)*100)),z=Math.max(0,Math.min(100,(0-lo)/(hi-lo)*100));
-    const dm={};s.trades.forEach(t=>{if(t.real){const d=dm[t.day]=dm[t.day]||[0,0];d[0]+=t.real.net;d[1]++;}});
-    const drows=Object.entries(dm).map(([d,v])=>[d,Math.round(v[0]*100)/100,v[1]]);
+    let drows;
+    if(Array.isArray(s.real_days)){drows=s.real_days.map(([d,net])=>[d,net,null]);}
+    else{const dm={};s.trades.forEach(t=>{if(t.real){const d=dm[t.day]=dm[t.day]||[0,0];d[0]+=t.real.net;d[1]++;}});drows=Object.entries(dm).map(([d,v])=>[d,Math.round(v[0]*100)/100,v[1]]);}
     return `<article class="acc"><div class="hd"><div><div class="id">${esc(FAM[s.family]||s.family)} <span class="mute" style="font-weight:500">· ${esc(MK2[s.market]||s.market)}</span></div><div class="meta">${esc(s.account)} · ${esc(s.contract||'')}${s.balance!=null?' · saldo '+usd(s.balance):''}</div></div><div class="bal num ${cls(s.real_net)}">${usd(s.real_net,1)}</div></div>
     ${s.position?`<div class="meta"><b style="color:var(--acc)">In positie:</b> ${s.position.dir>0?'long':'short'} ${s.position.size} @ ${esc(s.position.price)}</div>`:''}
     ${s.error?`<div class="meta dn">Fout: ${esc(s.error)}</div>`:''}
