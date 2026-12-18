@@ -117,6 +117,6 @@ EXECUTOR = {
     # per-day loss stop and the dashboard. Account id stays out of git, in TOPSTEPX_ACCOUNT_ID.
     "rules": {"target": 6000.0, "mll": 3000.0, "dll": 2000.0, "max_minis": 10, "consistency": 0.5},
     "strategies": [
-        {"id": "prior_break:SIL", "family": "prior_break", "market": "SIL", "params": {"stop_k": 0.5, "target_r": 2}},
+        {"id": "orb:MES", "family": "orb", "market": "MES", "params": {"minutes": 30, "mode": "breakout", "target_r": 1, "half_stop": 1}},
     ],
 }

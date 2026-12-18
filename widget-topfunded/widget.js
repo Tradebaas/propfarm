@@ -86,26 +86,36 @@ widget = {
   initialState: { at: "", loaded: 0, top: [], n: 0, plus: 0, trail: [], real: null },
   refreshMinutes: 15,
   async load(ctx) {
-    const [rl, rx] = await Promise.all([fetch(URL_LAB), fetch(URL_EXEC)]);
-    if (!rl.ok) throw new Error("HTTP " + rl.status + " for lab.json: " + (await rl.text()).slice(0, 200));
-    const d = await rl.json();
-    if (!d || !Array.isArray(d.funded_top)) throw new Error("lab.json has no funded_top yet");
-    ctx.state.top = d.funded_top.slice(0, 3).map(a => ({ family: a.family, market: a.market, firm: a.firm, funded: a.funded_on || "", days: +a.days || 0, plus: +a.plus_days || 0, profit: +a.profit || 0, payouts: +a.payouts || 0, paid: +a.paid || 0 }));
-    const trail = Array.isArray(d.funded_trail) ? d.funded_trail : [], last = trail[trail.length - 1] || {};
-    ctx.state.n = +last.n || 0; ctx.state.plus = +last.plus || 0;
-    ctx.state.trail = trail.slice(-8).map(x => ({ day: x.day, n: +x.n || 0, plus: +x.plus || 0 }));
-    ctx.state.at = String(d.generated || "").slice(0, 10);
-    if (!rx.ok) throw new Error("HTTP " + rx.status + " for exec summary: " + (await rx.text()).slice(0, 200));
-    const x = await rx.json(), s = x && Array.isArray(x.strategies) ? x.strategies[0] : null;
-    if (s && s.combine_real) {
-      const by = {};
-      (s.trades || []).forEach(tr => { if (tr && tr.real) { const k = tr.day; by[k] = (by[k] || 0) + (+tr.real.net || 0); } });
-      const days = Object.keys(by).sort().map(k => ({ day: k, net: by[k] }));
-      const c = s.combine_real, target = +c.target || 0, bal = +c.balance || 0, net = +s.real_net || 0;
-      ctx.state.real = { family: s.family, market: s.market, net, bal, floor: +c.floor || 0, target,
-        start: target ? target - 6000 : bal - net, status: c.status || "active", pos: !!s.position, stopped: !!x.stopped,
-        days: days.slice(-8), win: days.filter(e => e.net > 0).length, los: days.filter(e => e.net < 0).length };
-    } else ctx.state.real = null;
+    const bust = "?t=" + Math.floor(ctx.now / 60000);  // minute-level cache-buster: always the fresh stand
+    // The real account (exec) loads on its own, so a hiccup in the lab data can never hide it.
+    try {
+      const rx = await fetch(URL_EXEC + bust);
+      if (rx.ok) {
+        const x = await rx.json(), s = x && Array.isArray(x.strategies) ? x.strategies[0] : null;
+        if (s && s.combine_real) {
+          const by = {};
+          (s.trades || []).forEach(tr => { if (tr && tr.real) { const k = tr.day; by[k] = (by[k] || 0) + (+tr.real.net || 0); } });
+          const days = Object.keys(by).sort().map(k => ({ day: k, net: by[k] }));
+          const c = s.combine_real, target = +c.target || 0, bal = +c.balance || 0, net = +s.real_net || 0;
+          ctx.state.real = { family: s.family, market: s.market, net, bal, floor: +c.floor || 0, target,
+            start: target ? target - 6000 : bal - net, status: c.status || "active", pos: !!s.position, stopped: !!x.stopped,
+            days: days.slice(-8), win: days.filter(e => e.net > 0).length, los: days.filter(e => e.net < 0).length };
+        } else ctx.state.real = null;
+      }
+    } catch (e) { /* keep last real state */ }
+    try {
+      const rl = await fetch(URL_LAB + bust);
+      if (rl.ok) {
+        const d = await rl.json();
+        if (d && Array.isArray(d.funded_top)) {
+          ctx.state.top = d.funded_top.slice(0, 3).map(a => ({ family: a.family, market: a.market, firm: a.firm, funded: a.funded_on || "", days: +a.days || 0, plus: +a.plus_days || 0, profit: +a.profit || 0, payouts: +a.payouts || 0, paid: +a.paid || 0 }));
+          const trail = Array.isArray(d.funded_trail) ? d.funded_trail : [], last = trail[trail.length - 1] || {};
+          ctx.state.n = +last.n || 0; ctx.state.plus = +last.plus || 0;
+          ctx.state.trail = trail.slice(-8).map(x => ({ day: x.day, n: +x.n || 0, plus: +x.plus || 0 }));
+          ctx.state.at = String(d.generated || "").slice(0, 10);
+        }
+      }
+    } catch (e) { /* keep last funded list */ }
     ctx.state.loaded = ctx.now;
   },
   leftOut: { small: ["refresh"] },

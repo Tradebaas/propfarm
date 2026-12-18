@@ -1,20 +1,110 @@
 {
- "small": {"code": "VFQ", "sees": "Header 'Top 3' with two page arrows; rank 1 badge beside 'Prior break', a large green +$4.1K, and '8/11 dgn winst' under it; one funded account per page.", "worst": "Only one funded account shows at a time, the others on later pages.", "fault": "none"},
- "medium": {"code": "BWJ", "sees": "Top row 'ECHT' pill, green +$358 and 'nog $5.6K' with a refresh at the right; below 'Top 3 funded van 8' with page arrows and two rows: Prior break SIL +$4.1K and ORB MNQ +$2.4K.", "worst": "Two of three funded rows show; the third sits on the next page.", "fault": "none"},
- "large": {"code": "TKU", "sees": "Header 'Propfarm' and refresh; 'ECHT' pill with 'Prior break', green +$358, a thin progress bar, 'nog $5.6K'; then 'Top 3 funded van 8' with three rows 1-3 reading +$4.1K, +$2.4K, +$1.5K.", "worst": "The progress bar is only a short filled nub at the far left.", "fault": "none"},
- "extraLarge": {"code": "SQX", "sees": "ECHT Prior break SIL, status 'loopt', green +$358, a bar with 'nog $5.6K tot doel' and 'buffer $3.4K'; '3 winstdagen · 1 verliesdagen' over a four-bar day chart (Dec 11/12/15/16, Dec 12 red); then three funded rows with firm, days and payout.", "worst": "The day bars float with no visible zero baseline between green and red.", "fault": "none"},
- "circular": {"code": "GML", "sees": "Round lock-screen tile showing the label 'Echt' over the value '$358'.", "worst": "Shows only the net amount, no further context.", "fault": "none"},
- "rectangular": {"code": "BWZ", "sees": "Lock-screen rectangle with three lines: 'Echt account', 'Prior break SIL', and '+$358 · nog $5.6K'.", "worst": "The third line nearly spans the full width.", "fault": "none"},
- "inline": {"code": "NAX", "sees": "Inline lock-screen text reading 'Echt +$358' above the clock.", "worst": "Minimal; only the net amount is shown.", "fault": "none"},
- "small-later": {"code": "ENZ", "sees": "Header 'Top 3' with two page arrows; rank 1 'Prior break', big green +$4.1K and '8/11 dgn winst'; unchanged from the first state.", "worst": "Only one funded account shows at a time.", "fault": "none"},
- "medium-later": {"code": "ZUQ", "sees": "ECHT pill, green +$358, 'nog $5.6K' and refresh; below 'Top 3 funded van 8' with page arrows and two rows Prior break SIL +$4.1K and ORB MNQ +$2.4K.", "worst": "Two of three funded rows show, the third on the next page.", "fault": "none"},
- "large-later": {"code": "BJR", "sees": "Header 'Propfarm' and refresh; ECHT Prior break, green +$358, progress bar, 'nog $5.6K'; 'Top 3 funded van 8' with three rows +$4.1K, +$2.4K, +$1.5K.", "worst": "The progress bar is only a short nub at the left.", "fault": "none"},
- "extraLarge-later": {"code": "CRM", "sees": "ECHT Prior break SIL 'loopt', green +$358, bar with 'nog $5.6K tot doel' and 'buffer $3.4K'; '3 winstdagen · 1 verliesdagen' over a four-bar day chart; three funded rows with firm, days and payout.", "worst": "The day bars float without a visible zero baseline.", "fault": "none"},
- "circular-later": {"code": "TER", "sees": "Round lock-screen tile with 'Echt' over the value '$358'.", "worst": "Shows only the net amount.", "fault": "none"},
- "rectangular-later": {"code": "DQY", "sees": "Lock-screen rectangle with 'Echt account', 'Prior break SIL', and '+$358 · nog $5.6K' on three lines.", "worst": "The third line nearly spans the full width.", "fault": "none"},
- "inline-later": {"code": "QBF", "sees": "Inline lock-screen text 'Echt +$358' above the clock.", "worst": "Only the net amount is shown.", "fault": "none"},
- "small-dark": {"code": "XJP", "sees": "Dark mode: header 'Top 3' with arrows, rank 1 'Prior break', green +$4.1K on near-black, '8/11 dgn winst'; text clearly legible.", "worst": "Only one funded account per page.", "fault": "none"},
- "large-dark": {"code": "GGW", "sees": "Dark mode: 'Propfarm' and refresh, ECHT Prior break, green +$358, progress bar, 'nog $5.6K', three funded rows with amounts; good contrast throughout.", "worst": "The progress bar is a short nub at the left.", "fault": "none"},
- "extraWide": {"code": "RNP", "sees": "Two columns: left the real account +$358 with progress bar, 'nog $5.6K tot doel', 'buffer $3.4K' and a four-bar day chart; right 'Top 3 funded van 8' as three rows with firm, days and amounts.", "worst": "The day bars are not aligned on a shared baseline.", "fault": "none"},
- "extraWide-later": {"code": "VFN", "sees": "Two columns: left real account +$358 with bar and four-bar day chart; right 'Top 3 funded van 8' three rows with firm, days and amounts.", "worst": "The day bars are not on a shared baseline.", "fault": "none"}
+ "small": {
+  "code": "NKY",
+  "sees": "Header 'Top 3' with two page arrows; rank 1 badge beside 'Prior break', a large green +$4.1K, and '8/11 dgn winst' under it; one funded account per page.",
+  "worst": "Only one funded account shows at a time, the others on later pages.",
+  "fault": "none"
+ },
+ "medium": {
+  "code": "RKF",
+  "sees": "Top row 'ECHT' pill, green +$358 and 'nog $5.6K' with a refresh at the right; below 'Top 3 funded van 8' with page arrows and two rows: Prior break SIL +$4.1K and ORB MNQ +$2.4K.",
+  "worst": "Two of three funded rows show; the third sits on the next page.",
+  "fault": "none"
+ },
+ "large": {
+  "code": "NBN",
+  "sees": "Header 'Propfarm' and refresh; 'ECHT' pill with 'Prior break', green +$358, a thin progress bar, 'nog $5.6K'; then 'Top 3 funded van 8' with three rows 1-3 reading +$4.1K, +$2.4K, +$1.5K.",
+  "worst": "The progress bar is only a short filled nub at the far left.",
+  "fault": "none"
+ },
+ "extraLarge": {
+  "code": "TWD",
+  "sees": "ECHT Prior break SIL, status 'loopt', green +$358, a bar with 'nog $5.6K tot doel' and 'buffer $3.4K'; '3 winstdagen · 1 verliesdagen' over a four-bar day chart (Dec 11/12/15/16, Dec 12 red); then three funded rows with firm, days and payout.",
+  "worst": "The day bars float with no visible zero baseline between green and red.",
+  "fault": "none"
+ },
+ "circular": {
+  "code": "WSP",
+  "sees": "Round lock-screen tile showing the label 'Echt' over the value '$358'.",
+  "worst": "Shows only the net amount, no further context.",
+  "fault": "none"
+ },
+ "rectangular": {
+  "code": "GKZ",
+  "sees": "Lock-screen rectangle with three lines: 'Echt account', 'Prior break SIL', and '+$358 · nog $5.6K'.",
+  "worst": "The third line nearly spans the full width.",
+  "fault": "none"
+ },
+ "inline": {
+  "code": "KXS",
+  "sees": "Inline lock-screen text reading 'Echt +$358' above the clock.",
+  "worst": "Minimal; only the net amount is shown.",
+  "fault": "none"
+ },
+ "small-later": {
+  "code": "ZVN",
+  "sees": "Header 'Top 3' with two page arrows; rank 1 'Prior break', big green +$4.1K and '8/11 dgn winst'; unchanged from the first state.",
+  "worst": "Only one funded account shows at a time.",
+  "fault": "none"
+ },
+ "medium-later": {
+  "code": "EDQ",
+  "sees": "ECHT pill, green +$358, 'nog $5.6K' and refresh; below 'Top 3 funded van 8' with page arrows and two rows Prior break SIL +$4.1K and ORB MNQ +$2.4K.",
+  "worst": "Two of three funded rows show, the third on the next page.",
+  "fault": "none"
+ },
+ "large-later": {
+  "code": "WBJ",
+  "sees": "Header 'Propfarm' and refresh; ECHT Prior break, green +$358, progress bar, 'nog $5.6K'; 'Top 3 funded van 8' with three rows +$4.1K, +$2.4K, +$1.5K.",
+  "worst": "The progress bar is only a short nub at the left.",
+  "fault": "none"
+ },
+ "extraLarge-later": {
+  "code": "QSF",
+  "sees": "ECHT Prior break SIL 'loopt', green +$358, bar with 'nog $5.6K tot doel' and 'buffer $3.4K'; '3 winstdagen · 1 verliesdagen' over a four-bar day chart; three funded rows with firm, days and payout.",
+  "worst": "The day bars float without a visible zero baseline.",
+  "fault": "none"
+ },
+ "circular-later": {
+  "code": "USK",
+  "sees": "Round lock-screen tile with 'Echt' over the value '$358'.",
+  "worst": "Shows only the net amount.",
+  "fault": "none"
+ },
+ "rectangular-later": {
+  "code": "AFK",
+  "sees": "Lock-screen rectangle with 'Echt account', 'Prior break SIL', and '+$358 · nog $5.6K' on three lines.",
+  "worst": "The third line nearly spans the full width.",
+  "fault": "none"
+ },
+ "inline-later": {
+  "code": "SWU",
+  "sees": "Inline lock-screen text 'Echt +$358' above the clock.",
+  "worst": "Only the net amount is shown.",
+  "fault": "none"
+ },
+ "small-dark": {
+  "code": "RHV",
+  "sees": "Dark mode: header 'Top 3' with arrows, rank 1 'Prior break', green +$4.1K on near-black, '8/11 dgn winst'; text clearly legible.",
+  "worst": "Only one funded account per page.",
+  "fault": "none"
+ },
+ "large-dark": {
+  "code": "TTW",
+  "sees": "Dark mode: 'Propfarm' and refresh, ECHT Prior break, green +$358, progress bar, 'nog $5.6K', three funded rows with amounts; good contrast throughout.",
+  "worst": "The progress bar is a short nub at the left.",
+  "fault": "none"
+ },
+ "extraWide": {
+  "code": "JLC",
+  "sees": "Two columns: left the real account +$358 with progress bar, 'nog $5.6K tot doel', 'buffer $3.4K' and a four-bar day chart; right 'Top 3 funded van 8' as three rows with firm, days and amounts.",
+  "worst": "The day bars are not aligned on a shared baseline.",
+  "fault": "none"
+ },
+ "extraWide-later": {
+  "code": "DHW",
+  "sees": "Two columns: left real account +$358 with bar and four-bar day chart; right 'Top 3 funded van 8' three rows with firm, days and amounts.",
+  "worst": "The day bars are not on a shared baseline.",
+  "fault": "none"
+ }
 }
