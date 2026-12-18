@@ -201,7 +201,14 @@ def report(ex, now):
         contract, account = ex.contracts[s["market"]], ex.accounts[s["id"]]
         tick, pv = contract["tickSize"], contract["tickValue"] / contract["tickSize"]
         cost = COMMISSION["topstep"][s["market"]]
-        real = [x for x in roundtrips(ex.client.trades(account, now - timedelta(days=60))) if x["contract"] == contract["id"]]
+        all_rt = roundtrips(ex.client.trades(account, now - timedelta(days=60)))
+        real = [x for x in all_rt if x["contract"] == contract["id"]]
+        # Account-level realised P&L across every strategy/contract, so the counter represents the real
+        # account and does not reset when the live strategy changes.
+        acct_daily = {}
+        for x in all_rt:
+            dd = parse(x["opened"]).astimezone(ET).date().isoformat()
+            acct_daily[dd] = round(acct_daily.get(dd, 0.0) + x["gross"] - x["fees"], 2)
         trades, sim_daily, real_daily = [], {}, {}
         for day, st in sorted(ex.state.items()):
             mine = st.get(s["id"])
@@ -230,11 +237,17 @@ def report(ex, now):
         pos = ex.position(account, contract)
         bal = next((x.get("balance") for x in ex.client.accounts() if x["id"] == account), None)
         rules = EXECUTOR["rules"]
+        start = rules.get("start", 100000.0)
+        net = round((bal - start) if bal is not None else sum(acct_daily.values()), 2)
+        cr = combine(sorted(acct_daily.items()), rules)
+        if bal is not None:
+            cr["balance"] = net
         out["strategies"].append({
             "id": s["id"], "family": s["family"], "market": s["market"], "params": s["params"], "account": f"Practice {chr(65 + sorted(set(ex.accounts.values())).index(account))}",
             "balance": bal, "contract": contract.get("name"), "position": {"dir": 1 if pos["type"] == LONG else -1, "size": pos["size"], "price": pos["averagePrice"]} if pos else None,
-            "trades": trades[-40:], "real_net": round(sum(real_daily.values()), 2), "sim_net": round(sum(sim_daily.values()), 2),
-            "combine_real": combine(sorted(real_daily.items()), rules), "combine_sim": combine(sorted(sim_daily.items()), rules),
+            "trades": trades[-40:], "real_net": net, "sim_net": round(sum(sim_daily.values()), 2),
+            "real_days": [[d, v] for d, v in sorted(acct_daily.items())],
+            "combine_real": cr, "combine_sim": combine(sorted(sim_daily.items()), rules),
             "error": ex.errors.get(s["id"]),
         })
     return out

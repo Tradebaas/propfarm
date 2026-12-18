@@ -115,7 +115,7 @@ EXECUTOR = {
     "git_account": "Tradebaas",
     # Real Topstep 100K DLL Combine rules. Topstep enforces these itself; here they drive sizing, the
     # per-day loss stop and the dashboard. Account id stays out of git, in TOPSTEPX_ACCOUNT_ID.
-    "rules": {"target": 6000.0, "mll": 3000.0, "dll": 2000.0, "max_minis": 10, "consistency": 0.5},
+    "rules": {"start": 100000.0, "target": 6000.0, "mll": 3000.0, "dll": 2000.0, "max_minis": 10, "consistency": 0.5},
     "strategies": [
         {"id": "orb:MES", "family": "orb", "market": "MES", "params": {"minutes": 30, "mode": "breakout", "target_r": 1, "half_stop": 1}},
     ],
