@@ -125,7 +125,7 @@ EXECUTOR = {
         {"id": "orb:MES", "family": "orb", "market": "MES", "params": {"minutes": 30, "mode": "breakout", "target_r": 1, "half_stop": 1}},
         {"id": "orb:MGC", "family": "orb", "market": "MGC", "params": {"minutes": 30, "mode": "breakout", "target_r": 2, "half_stop": 0}},
         {"id": "orb:SIL", "family": "orb", "market": "SIL", "params": {"minutes": 15, "mode": "first_bar", "target_r": 2, "half_stop": 1}},
-        {"id": "orb:MYM", "family": "orb", "market": "MYM", "params": {"minutes": 15, "mode": "first_bar", "target_r": 1e9, "half_stop": 1}},
+        {"id": "ema_cross:M2K", "family": "ema_cross", "market": "M2K", "params": {"fast": 10, "slow": 20, "stop_k": 1.0}},
         {"id": "bollinger:MNQ", "family": "bollinger", "market": "MNQ", "params": {"n": 20, "mode": "squeeze"}},
     ],
 }

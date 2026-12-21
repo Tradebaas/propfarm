@@ -34,9 +34,13 @@ De letterlijke "top-5 op rang" verloor in de gegate hersimulatie 16R aan onderli
 daarom geselecteerd op gecombineerde gegate-prestatie én robuustheid.
 
 ## Gekozen set (`EXECUTOR.strategies`)
-orb:MES · orb:MGC · orb:SIL · orb:MYM · bollinger:MNQ — alle positief in backtest én terugblik, opens gespreid
-(08:20 / 08:25 / 09:30). Gegate hersimulatie over de 8 live-dagen: ~3,1 trades/dag, max drawdown ~−2,2R (~$880),
-alle 5 dragen bij.
+orb:MES · orb:MGC · orb:SIL · ema_cross:M2K · bollinger:MNQ — alle positief in backtest én terugblik, op vijf
+verschillende markten. Gegate hersimulatie over de 8 live-dagen: ~3,9 trades/dag, alle 5 dragen bij.
+
+De eerste opzet had orb:MYM als vierde ORB; die botste 's ochtends met orb:MGC (09:40 vs lange hold) en werd 5 van de
+8 keer geblokkeerd. Vervangen door ema_cross:M2K, dat ~13:30 vuurt (overdag, als de ochtend-ORB's klaar zijn): meer
+trades en beter over de dag verspreid, tegen iets lagere totale R (orb:MYM's zeldzame grote trendwinner ingeruild voor
+frequentie). Les: onder de gate telt wannéér een strategie vuurt net zo zwaar als haar losse edge.
 
 ## Wat er in code verandert
 - `config.py`: `EXECUTOR.strategies` = de 5.
