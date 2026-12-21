@@ -74,6 +74,7 @@ def test_entry_matches_lab(tmp_path, monkeypatch):
         fake.pos = None
         t = start + timedelta(seconds=15)
         while t <= end + timedelta(minutes=5):
+            ex.opened_this_tick = False  # run() resets this each cycle; mirror that here
             ex.step(STRAT, t.astimezone(timezone.utc))
             t += timedelta(minutes=5)
         sess = lab.sessions(df, "MGC")
@@ -95,6 +96,32 @@ def test_roundtrips_fifo_with_fees():
     rt = roundtrips(fills)
     assert rt == [{"contract": "C", "opened": "2026-12-18T15:00:00Z", "closed": "2026-12-18T15:30:00Z", "dir": 1, "size": 2,
                    "entry": 100.0, "exit": 101.0, "gross": 20.0, "fees": 2.0}]
+
+
+def test_global_flat_gate():
+    # Two markets on one account; a position (or working order) anywhere blocks a new entry everywhere.
+    conA, conB = {"id": "CON.A"}, {"id": "CON.B"}
+
+    class F:
+        pos, orders = [], []
+
+        def positions(self, account):
+            return self.pos
+
+        def open_orders(self, account):
+            return self.orders
+
+    ex = Executor.__new__(Executor)
+    ex.client, ex.contracts = F(), {"MES": conA, "MGC": conB}
+    assert ex.account_flat(1) is True                                   # flat
+    ex.client.pos = [{"contractId": "CON.B", "size": 1, "type": 1}]
+    assert ex.account_flat(1) is False                                  # position on the other market blocks
+    ex.client.pos = []
+    ex.client.orders = [{"contractId": "CON.A", "status": 1}]
+    assert ex.account_flat(1) is False                                  # a working order blocks
+    ex.client.orders = []
+    ex.opened_this_tick = True
+    assert ex.account_flat(1) is False                                  # already entered this cycle blocks
 
 
 def test_combine_rules():

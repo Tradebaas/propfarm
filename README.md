@@ -67,10 +67,15 @@ Query with DuckDB, for example `select * from 'lab/trades/*.parquet' t join 'lab
 
 ## Echte uitvoering (Topstep, op een Mac)
 
-`propfarm/executor.py` draait de sterkste strategie (live gehaald én positief in de terugblik: **prior_break op
-zilver**) op je echte Topstep-account, met dezelfde signaalcode als het lab. Het hergebruikt de BYOS headless-login
-(`propfarm/headless_auth.py`, zelfde TopstepX-login), dus geen officiële API-key. REST-only, geen realtime hub, zodat
-de naked-zone-bot niet wordt geraakt. Orders komen alleen van de Mac zelf (Topstep-regel).
+`propfarm/executor.py` draait tot vijf strategieën tegelijk op je echte Topstep-account, met dezelfde signaalcode als
+het lab, maar met **één positie tegelijk**: een nieuwe entry komt er alleen als het hele account plat is (globale
+flat-gate, `Executor.account_flat`), zodat er altijd maar één entry/stop/target open staat. Zo lopen meer trades per
+dag zonder dat het risico stapelt. Elke strategie zit op een eigen markt, zodat de ene live positie precies één
+eigenaar heeft. De set (zie `EXECUTOR.strategies`) is gekozen op robuustheid (positief in zowel de 44-daagse backtest
+als de live-terugblik) en op gespreide sessietijden, en geverifieerd met een gegate portfolio-hersimulatie. Het
+hergebruikt de BYOS headless-login (`propfarm/headless_auth.py`, zelfde TopstepX-login), dus geen officiële API-key.
+REST-only, geen realtime hub, zodat de naked-zone-bot niet wordt geraakt. Orders komen alleen van de Mac zelf
+(Topstep-regel).
 
 Account en regels staan in `propfarm/config.py` onder `EXECUTOR` (nu een 100K DLL Combine: doel $6.000, trailing max
 loss $3.000, daglimiet $2.000, cap 10 mini's, 50% consistentie). Inzet $400 per trade, elke trade met een stop-bracket,

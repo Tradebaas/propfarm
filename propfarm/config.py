@@ -116,7 +116,16 @@ EXECUTOR = {
     # Real Topstep 100K DLL Combine rules. Topstep enforces these itself; here they drive sizing, the
     # per-day loss stop and the dashboard. Account id stays out of git, in TOPSTEPX_ACCOUNT_ID.
     "rules": {"start": 100000.0, "target": 6000.0, "mll": 3000.0, "dll": 2000.0, "max_minis": 10, "consistency": 0.5},
+    # Up to five strategies analyse the market at once, but the executor keeps ONE position open at a time
+    # (global flat-gate, see executor.step): a new entry is only placed when the whole account is flat.
+    # Each strategy must be on its OWN market, so the single live position has exactly one owner.
+    # Chosen 2026-12-21: robust (positive in both the 44-day backtest and the 8-day live-forward) and
+    # timing-spread so they don't starve each other. Verified with a gated portfolio re-simulation.
     "strategies": [
         {"id": "orb:MES", "family": "orb", "market": "MES", "params": {"minutes": 30, "mode": "breakout", "target_r": 1, "half_stop": 1}},
+        {"id": "orb:MGC", "family": "orb", "market": "MGC", "params": {"minutes": 30, "mode": "breakout", "target_r": 2, "half_stop": 0}},
+        {"id": "orb:SIL", "family": "orb", "market": "SIL", "params": {"minutes": 15, "mode": "first_bar", "target_r": 2, "half_stop": 1}},
+        {"id": "orb:MYM", "family": "orb", "market": "MYM", "params": {"minutes": 15, "mode": "first_bar", "target_r": 1e9, "half_stop": 1}},
+        {"id": "bollinger:MNQ", "family": "bollinger", "market": "MNQ", "params": {"n": 20, "mode": "squeeze"}},
     ],
 }

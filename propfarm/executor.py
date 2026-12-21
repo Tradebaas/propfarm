@@ -120,6 +120,17 @@ class Executor:
     def position(self, account, contract):
         return next((p for p in self.client.positions(account) if p["contractId"] == contract["id"] and p["size"]), None)
 
+    def account_flat(self, account):
+        """True only when the whole account is flat across every strategy's contract: no open position and no
+        working order anywhere. Enforces the global single-position rule, so at most one entry/stop/target is live.
+        opened_this_tick blocks a second strategy from entering in the same 5-minute cycle before the fill shows."""
+        if getattr(self, "opened_this_tick", False):
+            return False
+        cids = {c["id"] for c in self.contracts.values()}
+        if any(p.get("contractId") in cids and p.get("size") for p in self.client.positions(account)):
+            return False
+        return not any(o.get("contractId") in cids and o.get("status") in WORKING for o in self.client.open_orders(account))
+
     def step(self, s, now):
         market, contract, account = s["market"], self.contracts[s["market"]], self.accounts[s["id"]]
         day = now.astimezone(ET).date()
@@ -143,7 +154,7 @@ class Executor:
             if last or rule or not protected:
                 self.client.close(account, contract["id"])
                 log(f"{s['id']} closed ({'session end' if last else 'rule' if rule else 'no stop working'})")
-        elif r is not None and not last and day_state["entries"] < r[6]:
+        elif r is not None and not last and day_state["entries"] < r[6] and self.account_flat(account):
             el, es, dist, tr = r[0][t], r[1][t], float(r[4][t]), float(r[5])
             dll = EXECUTOR["rules"].get("dll")
             blocked = bool(dll) and day_loss(self.client, account, start) <= -(dll - EXECUTOR["risk"])
@@ -153,6 +164,7 @@ class Executor:
                     sl = max(1, round(dist / contract["tickSize"]))
                     tp = round(tr * dist / contract["tickSize"]) if tr < INF else None
                     oid = self.client.place(account, contract["id"], 0 if el else 1, n, -sl if el else sl, (tp if el else -tp) if tp else None)
+                    self.opened_this_tick = True
                     day_state["entries"] += 1
                     day_state["orders"].append({"slot": t, "dir": 1 if el else -1, "size": n, "signal": float(a[t, 3]),
                                                 "dist": dist, "order": oid, "at": now.isoformat()})
@@ -164,6 +176,7 @@ class Executor:
     def run(self):
         while True:
             now = datetime.now(timezone.utc)
+            self.opened_this_tick = False  # reset each cycle; one entry per cycle at most (global gate)
             for s in EXECUTOR["strategies"]:
                 try:
                     self.step(s, now)
@@ -197,19 +210,37 @@ def combine(daily, rules=None):
 
 def report(ex, now):
     out = {"generated": now.isoformat(), "strategies": [], "stopped": STOP.exists()}
-    for i, s in enumerate(EXECUTOR["strategies"]):
-        contract, account = ex.contracts[s["market"]], ex.accounts[s["id"]]
+    strategies = EXECUTOR["strategies"]
+    rules = EXECUTOR["rules"]
+    # One real account for every strategy, so the account-level figures are computed once, not per strategy.
+    account = ex.accounts[strategies[0]["id"]]
+    all_rt = roundtrips(ex.client.trades(account, now - timedelta(days=60)))
+    # Account-level realised P&L across every strategy/contract, so the counter represents the real account.
+    acct_daily = {}
+    for x in all_rt:
+        dd = parse(x["opened"]).astimezone(ET).date().isoformat()
+        acct_daily[dd] = round(acct_daily.get(dd, 0.0) + x["gross"] - x["fees"], 2)
+    bal = next((x.get("balance") for x in ex.client.accounts() if x["id"] == account), None)
+    start = rules.get("start", 100000.0)
+    net = round((bal - start) if bal is not None else sum(acct_daily.values()), 2)
+    cr = combine(sorted(acct_daily.items()), rules)
+    if bal is not None:
+        cr["balance"] = net
+    real_days = [[d, v] for d, v in sorted(acct_daily.items())]
+    label = f"Practice {chr(65 + sorted(set(ex.accounts.values())).index(account))}"
+    # The single live position, on whichever contract currently holds it (the global gate keeps it to one).
+    live_pos = None
+    for mk, c in ex.contracts.items():
+        p = ex.position(account, c)
+        if p:
+            live_pos = {"dir": 1 if p["type"] == LONG else -1, "size": p["size"], "price": p["averagePrice"], "market": mk}
+            break
+    for i, s in enumerate(strategies):
+        contract = ex.contracts[s["market"]]
         tick, pv = contract["tickSize"], contract["tickValue"] / contract["tickSize"]
         cost = COMMISSION["topstep"][s["market"]]
-        all_rt = roundtrips(ex.client.trades(account, now - timedelta(days=60)))
         real = [x for x in all_rt if x["contract"] == contract["id"]]
-        # Account-level realised P&L across every strategy/contract, so the counter represents the real
-        # account and does not reset when the live strategy changes.
-        acct_daily = {}
-        for x in all_rt:
-            dd = parse(x["opened"]).astimezone(ET).date().isoformat()
-            acct_daily[dd] = round(acct_daily.get(dd, 0.0) + x["gross"] - x["fees"], 2)
-        trades, sim_daily, real_daily = [], {}, {}
+        trades, sim_daily = [], {}
         for day, st in sorted(ex.state.items()):
             mine = st.get(s["id"])
             if not mine or "frame" not in mine:
@@ -232,21 +263,19 @@ def report(ex, now):
                 if rt:
                     row["real"] = {"entry": rt["entry"], "exit": rt["exit"], "net": round(rt["gross"] - rt["fees"], 2), "fees": rt["fees"],
                                    "slip_in": round(o["dir"] * (rt["entry"] - o["signal"]) / tick, 1)}
-                    real_daily[day] = real_daily.get(day, 0.0) + row["real"]["net"]
                 trades.append(row)
-        pos = ex.position(account, contract)
-        bal = next((x.get("balance") for x in ex.client.accounts() if x["id"] == account), None)
-        rules = EXECUTOR["rules"]
-        start = rules.get("start", 100000.0)
-        net = round((bal - start) if bal is not None else sum(acct_daily.values()), 2)
-        cr = combine(sorted(acct_daily.items()), rules)
-        if bal is not None:
-            cr["balance"] = net
+        # strategies[0] is the account view the widget reads, so it carries the one live position wherever it
+        # is; the others carry their own contract's position (null unless they happen to own the open trade).
+        if i == 0:
+            position = live_pos
+        else:
+            p = ex.position(account, contract)
+            position = {"dir": 1 if p["type"] == LONG else -1, "size": p["size"], "price": p["averagePrice"]} if p else None
         out["strategies"].append({
-            "id": s["id"], "family": s["family"], "market": s["market"], "params": s["params"], "account": f"Practice {chr(65 + sorted(set(ex.accounts.values())).index(account))}",
-            "balance": bal, "contract": contract.get("name"), "position": {"dir": 1 if pos["type"] == LONG else -1, "size": pos["size"], "price": pos["averagePrice"]} if pos else None,
+            "id": s["id"], "family": s["family"], "market": s["market"], "params": s["params"], "account": label,
+            "balance": bal, "contract": contract.get("name"), "position": position,
             "trades": trades[-40:], "real_net": net, "sim_net": round(sum(sim_daily.values()), 2),
-            "real_days": [[d, v] for d, v in sorted(acct_daily.items())],
+            "real_days": real_days,
             "combine_real": cr, "combine_sim": combine(sorted(sim_daily.items()), rules),
             "error": ex.errors.get(s["id"]),
         })
