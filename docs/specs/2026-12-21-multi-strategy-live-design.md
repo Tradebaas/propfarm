@@ -23,6 +23,12 @@ laten analyseren komen er meer kansen per dag, terwijl een harde regel het risic
 - 100K DLL Combine: doel $6.000, trailing MLL $3.000, daglimiet $2.000, max 10 mini's. Inzet $400/trade.
 - REST-only, orders alleen vanaf de Mac, Auto OCO Brackets aan.
 
+## Dag-stops (winst én verlies)
+`entry_blocked()` stopt nieuwe entries voor de rest van de dag zodra de account-brede gerealiseerde dag-P&L de
+daglimiet nadert (verlies) of, alleen in de evaluatiefase, de `day_target` raakt (+$3.000, legt de dagwinst vast en
+houdt de beste dag klein voor de consistency-regel). De P&L wordt gemeten sinds middernacht ET, dus over alle
+strategieën samen. Een lopende trade loopt door op haar eigen bracket. Bij funded: `day_target` op None.
+
 ## Afwegingen (gekozen: B)
 - **A — alles op één markt (MES):** de 1-positie-gate werkt vanzelf per contract, minimale code, maar
   strategieën op dezelfde markt correleren.

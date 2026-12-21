@@ -100,6 +100,13 @@ def day_loss(client, account, start):
     return sum((t.get("profitAndLoss") or 0) for t in fills) - sum((t.get("fees") or 0) + (t.get("commissions") or 0) for t in fills)
 
 
+def entry_blocked(pnl, rules, risk):
+    """No new entry for the rest of the day once the account hits its daily loss stop (dll) or, during the
+    evaluation phase, its daily profit stop (day_target). Both act on the account's realised P&L for the day."""
+    dll, cap = rules.get("dll"), rules.get("day_target")
+    return (bool(dll) and pnl <= -(dll - risk)) or (bool(cap) and pnl >= cap)
+
+
 class Executor:
     def __init__(self, client, accounts):
         self.client = client
@@ -156,8 +163,9 @@ class Executor:
                 log(f"{s['id']} closed ({'session end' if last else 'rule' if rule else 'no stop working'})")
         elif r is not None and not last and day_state["entries"] < r[6] and self.account_flat(account):
             el, es, dist, tr = r[0][t], r[1][t], float(r[4][t]), float(r[5])
-            dll = EXECUTOR["rules"].get("dll")
-            blocked = bool(dll) and day_loss(self.client, account, start) <= -(dll - EXECUTOR["risk"])
+            # Account-wide realised P&L since midnight ET, so the daily caps hold across every strategy's market.
+            pnl = day_loss(self.client, account, datetime.combine(day, datetime.min.time(), ET))
+            blocked = entry_blocked(pnl, EXECUTOR["rules"], EXECUTOR["risk"])
             if (el or es) and dist > contract["tickSize"] and not blocked:
                 n = size(market, dist, contract)
                 if n >= 1:

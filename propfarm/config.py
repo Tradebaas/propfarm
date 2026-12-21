@@ -115,7 +115,10 @@ EXECUTOR = {
     "git_account": "Tradebaas",
     # Real Topstep 100K DLL Combine rules. Topstep enforces these itself; here they drive sizing, the
     # per-day loss stop and the dashboard. Account id stays out of git, in TOPSTEPX_ACCOUNT_ID.
-    "rules": {"start": 100000.0, "target": 6000.0, "mll": 3000.0, "dll": 2000.0, "max_minis": 10, "consistency": 0.5},
+    # day_target: evaluatie-dagstop. Zodra de gerealiseerde winst van vandaag >= dit bedrag is, plaatst de executor
+    # geen nieuwe trades meer die dag (lopende trade loopt door op haar eigen bracket). Houdt de beste dag klein voor
+    # de consistency-regel en legt de dagwinst vast. Zet op None/0 zodra het account funded is (dan maakt het niet meer uit).
+    "rules": {"start": 100000.0, "target": 6000.0, "mll": 3000.0, "dll": 2000.0, "max_minis": 10, "consistency": 0.5, "day_target": 3000.0},
     # Up to five strategies analyse the market at once, but the executor keeps ONE position open at a time
     # (global flat-gate, see executor.step): a new entry is only placed when the whole account is flat.
     # Each strategy must be on its OWN market, so the single live position has exactly one owner.

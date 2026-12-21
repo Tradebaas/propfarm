@@ -79,7 +79,8 @@ REST-only, geen realtime hub, zodat de naked-zone-bot niet wordt geraakt. Orders
 
 Account en regels staan in `propfarm/config.py` onder `EXECUTOR` (nu een 100K DLL Combine: doel $6.000, trailing max
 loss $3.000, daglimiet $2.000, cap 10 mini's, 50% consistentie). Inzet $400 per trade, elke trade met een stop-bracket,
-en een dag-stop die vóór de daglimiet geen nieuwe trades meer plaatst. Het account-ID staat niet in git maar lokaal in
+en twee dag-stops die geen nieuwe trades meer plaatsen: vóór de daglimiet (verlies) en, in de evaluatiefase, zodra de
+dagwinst de `day_target` ($3.000) raakt. Zet `day_target` op None zodra het account funded is. Het account-ID staat niet in git maar lokaal in
 `~/.propfarm/topstepx.env` (`TOPSTEPX_ACCOUNT_ID`).
 
 - Activeren: `./executor.sh install` (venv + Playwright-chromium, vraagt login en het account-ID, zet een launchd-dienst).

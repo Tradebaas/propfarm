@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 from propfarm import executor, lab
-from propfarm.executor import ET, Executor, combine, frame, window
+from propfarm.executor import ET, Executor, combine, entry_blocked, frame, window
 from propfarm.topstepx import roundtrips
 
 STRAT = {"id": "orb:MGC", "family": "orb", "market": "MGC", "params": {"minutes": 30, "mode": "breakout", "target_r": 2, "half_stop": 0}}
@@ -122,6 +122,16 @@ def test_global_flat_gate():
     ex.client.orders = []
     ex.opened_this_tick = True
     assert ex.account_flat(1) is False                                  # already entered this cycle blocks
+
+
+def test_entry_blocked_daily_caps():
+    rules = {"dll": 2000.0, "day_target": 3000.0}
+    assert entry_blocked(0, rules, 400) is False
+    assert entry_blocked(2999, rules, 400) is False
+    assert entry_blocked(3000, rules, 400) is True       # daily profit stop (+3k): done for the day
+    assert entry_blocked(-1599, rules, 400) is False
+    assert entry_blocked(-1600, rules, 400) is True       # daily loss stop: -(2000 - 400)
+    assert entry_blocked(5000, {"dll": 2000.0}, 400) is False  # no day_target -> profit never blocks (e.g. funded)
 
 
 def test_combine_rules():
