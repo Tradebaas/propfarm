@@ -237,11 +237,18 @@ def report(ex, now):
     real_days = [[d, v] for d, v in sorted(acct_daily.items())]
     label = f"Practice {chr(65 + sorted(set(ex.accounts.values())).index(account))}"
     # The single live position, on whichever contract currently holds it (the global gate keeps it to one).
+    # upnl is the position's own unrealised market result: size x (latest close - entry) x point value, signed by side.
+    today = now.astimezone(ET).date().isoformat()
     live_pos = None
     for mk, c in ex.contracts.items():
         p = ex.position(account, c)
         if p:
-            live_pos = {"dir": 1 if p["type"] == LONG else -1, "size": p["size"], "price": p["averagePrice"], "market": mk}
+            d = 1 if p["type"] == LONG else -1
+            owner = next((st for st in strategies if st["market"] == mk), None)
+            bars = ((ex.state.get(today, {}).get(owner["id"]) if owner else None) or {}).get("frame", {}).get("bars")
+            mark = float(bars[-1][3]) if bars else None
+            upnl = round(d * p["size"] * (mark - p["averagePrice"]) * (c["tickValue"] / c["tickSize"]), 2) if mark is not None else None
+            live_pos = {"dir": d, "size": p["size"], "price": p["averagePrice"], "market": mk, "upnl": upnl}
             break
     for i, s in enumerate(strategies):
         contract = ex.contracts[s["market"]]
