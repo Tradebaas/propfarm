@@ -35,7 +35,6 @@ def _client():
 
 
 def fetch(symbol, rng, interval="5m"):
-    global _session
     last = None
     for host in HOSTS:
         for attempt in range(3):
@@ -57,7 +56,6 @@ def fetch(symbol, rng, interval="5m"):
                 return df.set_index("ts")
             except Exception as e:
                 last = e
-                _session = None  # drop the session so the next attempt re-primes the cookie
                 time.sleep(2 * (attempt + 1))
     raise RuntimeError(f"fetch failed for {symbol}: {last}")
 
