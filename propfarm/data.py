@@ -62,10 +62,15 @@ def fetch(symbol, rng, interval="5m"):
 
 def load(market):
     path = BARS / "bars" / market
-    if not any(path.glob("*.parquet")):
+    files = sorted(path.glob("*.parquet"))
+    if not files:
         return EMPTY
-    df = pd.read_parquet(path).sort_index()
-    return df[df.index.notna()]
+    # Read each file on its own and concat: a directory read unifies the schema on the first file and
+    # silently drops files whose index name differs (the store mixes "ts"- and "t"-named vintages).
+    df = pd.concat([pd.read_parquet(f) for f in files])
+    df.index.name = "ts"
+    df = df[df.index.notna()].sort_index()
+    return df[~df.index.duplicated(keep="last")]
 
 
 def save(market, df, days=None):
