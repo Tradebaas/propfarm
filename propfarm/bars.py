@@ -20,6 +20,7 @@ def _fetch(client, market, start, end):
         return data.EMPTY
     df = pd.DataFrame(raw)
     df = df.set_index(pd.to_datetime(df["t"], utc=True))[["o", "h", "l", "c", "v"]]
+    df = df[df.index.notna()].dropna(subset=["o", "h", "l", "c"])
     return df[~df.index.duplicated(keep="last")].sort_index()
 
 

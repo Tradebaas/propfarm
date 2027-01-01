@@ -64,7 +64,8 @@ def load(market):
     path = BARS / "bars" / market
     if not any(path.glob("*.parquet")):
         return EMPTY
-    return pd.read_parquet(path).sort_index()
+    df = pd.read_parquet(path).sort_index()
+    return df[df.index.notna()]
 
 
 def save(market, df, days=None):
