@@ -6,22 +6,49 @@ import requests
 from .config import MARKETS, STORE
 
 HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]
-HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15"}
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "application/json,text/plain,*/*",
+    "Accept-Language": "en-US,en;q=0.9",
+}
 EMPTY = pd.DataFrame(columns=["o", "h", "l", "c", "v"], index=pd.DatetimeIndex([], tz="UTC", name="ts"))
+
+_session = None
+
+
+def _client():
+    """A session primed with Yahoo's consent cookie. Without it the chart API returns 200 with only meta
+    and no candles, which surfaced as a KeyError on 'timestamp' and silently froze the lab."""
+    global _session
+    if _session is None:
+        s = requests.Session()
+        s.headers.update(HEADERS)
+        for url in ("https://fc.yahoo.com", "https://finance.yahoo.com"):
+            try:
+                s.get(url, timeout=10)
+                if len(s.cookies):
+                    break
+            except Exception:
+                pass
+        _session = s
+    return _session
 
 
 def fetch(symbol, rng, interval="5m"):
+    global _session
     last = None
     for host in HOSTS:
         for attempt in range(3):
             try:
-                r = requests.get(
+                r = _client().get(
                     f"https://{host}/v8/finance/chart/{symbol}",
                     params={"interval": interval, "range": rng, "includePrePost": "true"},
-                    headers=HEADERS, timeout=20,
+                    timeout=20,
                 )
                 r.raise_for_status()
                 res = r.json()["chart"]["result"][0]
+                if "timestamp" not in res:
+                    raise RuntimeError("no candles (meta-only response)")
                 q = res["indicators"]["quote"][0]
                 df = pd.DataFrame({
                     "ts": pd.to_datetime(res["timestamp"], unit="s", utc=True),
@@ -30,6 +57,7 @@ def fetch(symbol, rng, interval="5m"):
                 return df.set_index("ts")
             except Exception as e:
                 last = e
+                _session = None  # drop the session so the next attempt re-primes the cookie
                 time.sleep(2 * (attempt + 1))
     raise RuntimeError(f"fetch failed for {symbol}: {last}")
 
@@ -58,8 +86,9 @@ def update(now):
     bars, errors = {}, {}
     for market, spec in MARKETS.items():
         old = load(market)
+        gap = (now - old.index[-1]).days if len(old) else None
         try:
-            new = fetch(spec["yahoo"], "60d" if len(old) == 0 else "5d")
+            new = fetch(spec["yahoo"], "60d" if gap is None or gap > 4 else "5d")
             new = new[(new.index.second == 0) & (new.index.minute % 5 == 0) & (new.index + pd.Timedelta(minutes=5) <= now)]
             df = pd.concat([old, new])
             df = df[~df.index.duplicated(keep="last")].sort_index()
