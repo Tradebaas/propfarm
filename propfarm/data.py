@@ -3,7 +3,7 @@ import time
 import pandas as pd
 import requests
 
-from .config import MARKETS, STORE
+from .config import BARS, MARKETS
 
 HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]
 HEADERS = {
@@ -61,14 +61,14 @@ def fetch(symbol, rng, interval="5m"):
 
 
 def load(market):
-    path = STORE / "bars" / market
+    path = BARS / "bars" / market
     if not any(path.glob("*.parquet")):
         return EMPTY
     return pd.read_parquet(path).sort_index()
 
 
 def save(market, df, days=None):
-    path = STORE / "bars" / market
+    path = BARS / "bars" / market
     path.mkdir(parents=True, exist_ok=True)
     for day, part in df.groupby(df.index.date):
         if days is None or day in days:
@@ -76,31 +76,11 @@ def save(market, df, days=None):
 
 
 def load_vix():
-    path = STORE / "vix.parquet"
+    path = BARS / "vix.parquet"
     return pd.read_parquet(path)["close"] if path.exists() else pd.Series(dtype=float, name="close", index=pd.Index([], dtype=str))
 
 
 def update(now):
-    bars, errors = {}, {}
-    for market, spec in MARKETS.items():
-        old = load(market)
-        gap = (now - old.index[-1]).days if len(old) else None
-        try:
-            new = fetch(spec["yahoo"], "60d" if gap is None or gap > 4 else "5d")
-            new = new[(new.index.second == 0) & (new.index.minute % 5 == 0) & (new.index + pd.Timedelta(minutes=5) <= now)]
-            df = pd.concat([old, new])
-            df = df[~df.index.duplicated(keep="last")].sort_index()
-            save(market, df, set(new.index.date))
-        except Exception as e:
-            errors[market] = str(e)
-            df = old
-        bars[market] = df
-    try:
-        new = fetch("^VIX", "6mo", "1d")["c"]
-        new.index = new.index.tz_convert("America/New_York").strftime("%Y-%m-%d")
-        vix = pd.concat([load_vix(), new.rename("close")])
-        vix = vix[~vix.index.duplicated(keep="last")].sort_index()
-        vix.to_frame().to_parquet(STORE / "vix.parquet")
-    except Exception as e:
-        errors["VIX"] = str(e)
-    return bars, errors
+    """Sim side: bars are collected out-of-band by propfarm.bars (on a box whose IP the data vendors don't
+    block) and read here from the bars store. CI never fetches, so a vendor rate-limit can't freeze the lab."""
+    return {m: load(m) for m in MARKETS}, {}

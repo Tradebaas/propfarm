@@ -20,6 +20,8 @@ jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      PROPFARM_BARS: ${{ github.workspace }}/barsstore
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -27,6 +29,11 @@ jobs:
           ref: data
           path: store
           fetch-depth: 2
+      - uses: actions/checkout@v4
+        with:
+          ref: bars
+          path: barsstore
+          fetch-depth: 1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

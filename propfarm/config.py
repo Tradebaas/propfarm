@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 STORE = Path(os.environ.get("PROPFARM_STORE", Path(__file__).resolve().parent.parent / "store"))
+BARS = Path(os.environ["PROPFARM_BARS"]) if os.environ.get("PROPFARM_BARS") else STORE
 
 MARKETS = {
     "MES": {"yahoo": "ES=F", "pv": 5.0, "tick": 0.25, "micro": True, "open": "09:30", "close": "16:00"},
