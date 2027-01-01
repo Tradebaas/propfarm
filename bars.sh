@@ -1,47 +1,63 @@
 #!/bin/bash
 # Collects the lab's 5-minute bars on THIS Mac and pushes them to the `bars` branch, where GitHub Actions
 # reads them. Runs out-of-band from the sim so a data-vendor rate-limit (Yahoo 429 on datacenter IPs) can
-# never freeze the lab. Reuses the executor's venv and TopStep session (REST only, no hub), so the
-# naked-zone-bot and the executor are never touched.
+# never freeze the lab. Reuses the executor's venv and TopStep session (REST only, no hub, read-only:
+# Contract/search + History/retrieveBars, never an order), so the naked-zone-bot and the executor are
+# never touched. The bars store is its own standalone git repo (like the executor's exec push), so the
+# push authenticates with the Tradebaas token without touching this Mac's main propfarm checkout.
 # Usage: ./bars.sh install | run | logs
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")" && pwd)"
 HOME_DIR="$HOME/.propfarm"
-WORKTREE="$HOME_DIR/barsstore"
+BARSDIR="$HOME_DIR/barsstore"
 LABEL="com.tradebaas.propfarm-bars"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 PY="$REPO/.venv/bin/python"
+REMOTE="https://github.com/Tradebaas/propfarm.git"
+GIT_ACCOUNT="Tradebaas"
 
-worktree() {
+git_url() {
+  local tok
+  tok="$(gh auth token -u "$GIT_ACCOUNT" 2>/dev/null || true)"
+  if [ -n "$tok" ]; then echo "https://x-access-token:${tok}@github.com/Tradebaas/propfarm.git"; else echo "$REMOTE"; fi
+}
+
+setup_repo() {
   [ -x "$PY" ] || { echo "Draai eerst ./executor.sh install (venv ontbreekt)." >&2; exit 1; }
-  git -C "$REPO" fetch -q origin bars
-  if [ ! -d "$WORKTREE/.git" ] && [ ! -f "$WORKTREE/.git" ]; then
-    git -C "$REPO" worktree add -B bars "$WORKTREE" origin/bars
+  "$PY" -m pip install -q pyarrow==26.0.1   # the bars store is parquet; executor.sh deps() doesn't install it
+  if [ -f "$BARSDIR/.git" ]; then           # migrate away from the old git-worktree layout
+    git -C "$REPO" worktree remove --force "$BARSDIR" 2>/dev/null || true
+    rm -rf "$BARSDIR"
   fi
-  git -C "$WORKTREE" config user.name "propfarm-bot"
-  git -C "$WORKTREE" config user.email "propfarm-bot@users.noreply.github.com"
+  if [ ! -d "$BARSDIR/.git" ]; then
+    rm -rf "$BARSDIR"; mkdir -p "$BARSDIR"
+    git -C "$BARSDIR" init -q -b bars
+    git -C "$BARSDIR" remote add origin "$REMOTE"
+  fi
+  git -C "$BARSDIR" remote set-url origin "$(git_url)"   # token lives only in this repo's config, never in argv
+  chmod 600 "$BARSDIR/.git/config" 2>/dev/null || true
+  git -C "$BARSDIR" fetch -q origin bars
+  git -C "$BARSDIR" reset -q --hard origin/bars
 }
 
 run() {
-  worktree
-  PROPFARM_BARS="$WORKTREE" "$PY" -m propfarm.bars
-  cd "$WORKTREE"
-  git add -A
-  git diff --cached --quiet && exit 0
+  setup_repo
+  PROPFARM_BARS="$BARSDIR" "$PY" -m propfarm.bars
+  git -C "$BARSDIR" add -A
+  git -C "$BARSDIR" diff --cached --quiet && exit 0
   today=$(date -u +%F)
-  if [ "$(git log -1 --format=%cs 2>/dev/null)" = "$today" ]; then
-    git commit -q --amend -m "bars $today"
+  id=(-c user.name=propfarm-bot -c user.email=propfarm-bot@users.noreply.github.com)
+  if [ "$(git -C "$BARSDIR" log -1 --format=%cs 2>/dev/null)" = "$today" ]; then
+    git -C "$BARSDIR" "${id[@]}" commit -q --amend -m "bars $today"
   else
-    git commit -q -m "bars $today"
+    git -C "$BARSDIR" "${id[@]}" commit -q -m "bars $today"
   fi
-  git push -fq origin HEAD:bars
+  git -C "$BARSDIR" push -fq origin HEAD:bars
 }
 
 install() {
-  [ -x "$PY" ] || { echo "Draai eerst ./executor.sh install (venv ontbreekt)." >&2; exit 1; }
-  "$PY" -m pip install -q pyarrow==26.0.1   # the bars store is parquet; executor.sh deps() doesn't install it
-  worktree
+  setup_repo
   mkdir -p "$HOME/Library/LaunchAgents"
   cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
