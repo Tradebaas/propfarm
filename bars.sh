@@ -39,6 +39,8 @@ run() {
 }
 
 install() {
+  [ -x "$PY" ] || { echo "Draai eerst ./executor.sh install (venv ontbreekt)." >&2; exit 1; }
+  "$PY" -m pip install -q pyarrow==26.0.1   # the bars store is parquet; executor.sh deps() doesn't install it
   worktree
   mkdir -p "$HOME/Library/LaunchAgents"
   cat > "$PLIST" <<EOF
