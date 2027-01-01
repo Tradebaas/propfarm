@@ -11,7 +11,6 @@ import pandas as pd
 
 from . import data
 from .config import BARS, MARKETS
-from .topstepx import Client
 
 
 def _fetch(client, market, start, end):
@@ -25,9 +24,10 @@ def _fetch(client, market, start, end):
 
 
 def collect():
-    from . import headless_auth
+    from . import executor
+    executor.settings()  # load TOPSTEPX_* from ~/.propfarm/topstepx.env and build the client exactly as the executor does
     now = pd.Timestamp(datetime.now(timezone.utc)).floor("min")
-    client = Client(headless_auth.fetch_jwt)
+    client = executor.make_client()
     errors = {}
     for market in MARKETS:
         old = data.load(market)
