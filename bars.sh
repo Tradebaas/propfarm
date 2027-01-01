@@ -70,7 +70,7 @@ install() {
   <key>WorkingDirectory</key><string>$REPO</string>
   <key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string></dict>
   <key>RunAtLoad</key><true/>
-  <key>StartInterval</key><integer>7200</integer>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>23</integer><key>Minute</key><integer>0</integer></dict>
   <key>StandardOutPath</key><string>$HOME_DIR/bars.log</string>
   <key>StandardErrorPath</key><string>$HOME_DIR/bars.log</string>
 </dict></plist>
@@ -80,7 +80,7 @@ EOF
   else
     launchctl bootstrap "gui/$(id -u)" "$PLIST"
   fi
-  echo "Draait (elke 2 uur). Volg het log met: $0 logs"
+  echo "Draait (één keer per dag rond 23:00, na de US-close). Volg het log met: $0 logs"
 }
 
 case "${1:-}" in
