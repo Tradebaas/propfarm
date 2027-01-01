@@ -38,6 +38,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pandas==3.0.5 numpy==2.5.3 requests==2.34.2 pyarrow==26.0.1
+      - run: |
+          git -C barsstore log -1 --format='DEBUG barssha %H %s'
+          ls barsstore/bars/MES | tail -3
+          python -c "import propfarm.data as d; df=d.load('MES'); print('DEBUG loadmax rows', len(df), 'max', df.index.max())"
       - run: python -m propfarm.run live
       - run: python -m propfarm.lab
       - if: github.event_name != 'schedule'
